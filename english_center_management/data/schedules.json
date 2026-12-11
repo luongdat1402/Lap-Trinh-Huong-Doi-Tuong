@@ -1,0 +1,80 @@
+[
+  {
+    "slot_id": "IELTS_65_Monday_1900",
+    "course_id": "IELTS_65",
+    "day_of_week": "Monday",
+    "start_time": "19:00",
+    "end_time": "20:30",
+    "room": "Room_201",
+    "teacher_code": "GV_IELTS",
+    "mode": "Offline",
+    "meeting_link": "",
+    "adjusted": false,
+    "change_note": ""
+  },
+  {
+    "slot_id": "TOEIC_750_Tuesday_1800",
+    "course_id": "TOEIC_750",
+    "day_of_week": "Tuesday",
+    "start_time": "18:00",
+    "end_time": "19:30",
+    "room": "Room_102",
+    "teacher_code": "GV_TOEIC",
+    "mode": "Offline",
+    "meeting_link": "",
+    "adjusted": false,
+    "change_note": ""
+  },
+  {
+    "slot_id": "IELTS_65_Wednesday_1900",
+    "course_id": "IELTS_65",
+    "day_of_week": "Wednesday",
+    "start_time": "19:00",
+    "end_time": "20:30",
+    "room": "Room_201",
+    "teacher_code": "GV_IELTS",
+    "mode": "Offline",
+    "meeting_link": "",
+    "adjusted": false,
+    "change_note": ""
+  },
+  {
+    "slot_id": "IELTS_65_Monday_1200",
+    "course_id": "IELTS_65",
+    "day_of_week": "Thursday",
+    "start_time": "12:00",
+    "end_time": "15:00",
+    "room": "Room_201",
+    "teacher_code": "GV_IELTS",
+    "mode": "Online",
+    "meeting_link": "",
+    "adjusted": true,
+    "change_note": "Có lịch công tác đột xuất"
+  },
+  {
+    "slot_id": "TOEIC_750_Thursday_1800",
+    "course_id": "TOEIC_750",
+    "day_of_week": "Thursday",
+    "start_time": "18:00",
+    "end_time": "19:30",
+    "room": "Room_102",
+    "teacher_code": "GV_TOEIC",
+    "mode": "Offline",
+    "meeting_link": "",
+    "adjusted": false,
+    "change_note": ""
+  },
+  {
+    "slot_id": "IELTS_65_Saturday_1900",
+    "course_id": "IELTS_65",
+    "day_of_week": "Saturday",
+    "start_time": "19:00",
+    "end_time": "20:30",
+    "room": "Room_201",
+    "teacher_code": "GV_IELTS",
+    "mode": "Offline",
+    "meeting_link": "",
+    "adjusted": false,
+    "change_note": ""
+  }
+]

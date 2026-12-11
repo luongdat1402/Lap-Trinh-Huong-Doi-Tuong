@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Cài đặt tài khoản - EC English Center{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title" data-i18n-en="Account Settings">Cài đặt Tài khoản</h1>
+        <p class="page-subtitle" data-i18n-en="Update personal info, change password, and manage notification preferences.">Cập nhật thông tin cá nhân, đổi mật khẩu đăng nhập và tùy chọn nhận thông báo.</p>
+    </div>
+</div>
+
+<div class="grid-2">
+    <section class="card">
+        <h2 class="card-title" data-i18n-en="Personal Information">Thông tin cá nhân</h2>
+        <form method="POST" action="{{ url_for('update_profile_settings') }}">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Mã học viên (Cố định)</label>
+                    <input type="text" class="form-control" value="{{ student.student_code if student else '' }}" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Vai trò</label>
+                    <input type="text" class="form-control" value="STUDENT" readonly>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Khóa học đang theo học</label>
+                <input type="text" class="form-control" value="{{ enrolled_courses|map(attribute='course_name')|join(', ') or 'Chưa ghi danh khóa chính thức' }}" readonly>
+            </div>
+            <div class="form-group">
+                <label for="st_name">Họ và tên</label>
+                <input id="st_name" name="name" type="text" class="form-control" value="{{ student.name if student else '' }}" required>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="st_phone">Số điện thoại</label>
+                    <input id="st_phone" name="phone" type="text" class="form-control" value="{{ student.phone if student else '' }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="st_email">Email</label>
+                    <input id="st_email" name="email" type="email" class="form-control" value="{{ student.email if student else '' }}" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="st_avatar">Chữ viết tắt Avatar (2-3 ký tự)</label>
+                <input id="st_avatar" name="avatar_text" type="text" maxlength="3" class="form-control" value="{{ user_rec.get('avatar_text', '') }}">
+            </div>
+            <button type="submit" class="btn btn-primary" data-i18n-en="Save Changes">Lưu thay đổi</button>
+        </form>
+    </section>
+
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+        <section class="card" style="margin-bottom: 0;">
+            <h2 class="card-title" data-i18n-en="Change Password">Đổi mật khẩu đăng nhập</h2>
+            <form method="POST" action="{{ url_for('update_password_settings') }}">
+                <div class="form-group">
+                    <label for="cur_pw">Mật khẩu hiện tại</label>
+                    <div class="password-field">
+                        <input id="cur_pw" name="current_password" type="password" class="form-control password-input" required>
+                        <button type="button" class="password-toggle-btn" data-toggle-password data-visible="false" aria-label="Hiện mật khẩu" aria-pressed="false">
+                            <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                            <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                                <line x1="1" y1="1" x2="23" y2="23"></line>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="new_pw">Mật khẩu mới</label>
+                    <div class="password-field">
+                        <input id="new_pw" name="new_password" type="password" class="form-control password-input" minlength="3" required>
+                        <button type="button" class="password-toggle-btn" data-toggle-password data-visible="false" aria-label="Hiện mật khẩu" aria-pressed="false">
+                            <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                            <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                                <line x1="1" y1="1" x2="23" y2="23"></line>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="cfm_pw">Xác nhận mật khẩu mới</label>
+                    <div class="password-field">
+                        <input id="cfm_pw" name="confirm_password" type="password" class="form-control password-input" minlength="3" required>
+                        <button type="button" class="password-toggle-btn" data-toggle-password data-visible="false" aria-label="Hiện mật khẩu" aria-pressed="false">
+                            <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                            <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                                <line x1="1" y1="1" x2="23" y2="23"></line>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Cập nhật mật khẩu</button>
+            </form>
+        </section>
+
+        <section class="card" style="margin-bottom: 0;">
+            <h2 class="card-title">Tùy chọn Thông báo</h2>
+            {% set prefs = user_rec.get('notification_prefs', {'schedule': True, 'material_quiz': True, 'general': True}) %}
+            <form method="POST" action="{{ url_for('update_prefs_settings') }}" style="display: grid; gap: 10px;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" name="pref_schedule" value="1" {% if prefs.get('schedule', True) %}checked{% endif %}>
+                    <span>Nhận thông báo thay đổi lịch học</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" name="pref_material_quiz" value="1" {% if prefs.get('material_quiz', True) %}checked{% endif %}>
+                    <span>Nhận thông báo tài liệu &amp; bài tập mới</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" name="pref_general" value="1" {% if prefs.get('general', True) %}checked{% endif %}>
+                    <span>Nhận thông báo chung từ trung tâm</span>
+                </label>
+                <button type="submit" class="btn btn-secondary btn-sm" style="width: fit-content; margin-top: 6px;">Lưu tùy chọn</button>
+            </form>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function togglePw(id, btn) {
+    const inp = document.getElementById(id);
+    if (!inp) return;
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+    btn.textContent = inp.type === 'password' ? 'Hiện' : 'Ẩn';
+}
+</script>
+{% endblock %}

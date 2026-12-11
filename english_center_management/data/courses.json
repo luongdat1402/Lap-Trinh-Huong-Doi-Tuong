@@ -1,0 +1,29 @@
+[
+  {
+    "course_id": "IELTS_65",
+    "course_name": "IELTS Intensive 6.5+",
+    "fee": 6500000.0,
+    "teacher_code": "GV_IELTS",
+    "level": "B2 - C1",
+    "description": "Luyện 4 kỹ năng IELTS chuyên sâu, cam kết đầu ra 6.5+.",
+    "student_codes": [
+      "HV101",
+      "HV102",
+      "HV103",
+      "HV104"
+    ]
+  },
+  {
+    "course_id": "TOEIC_750",
+    "course_name": "TOEIC Target 750+",
+    "fee": 4200000.0,
+    "teacher_code": "GV_TOEIC",
+    "level": "B1 - B2",
+    "description": "Chiến lược nghe đọc TOEIC và giải đề thực chiến.",
+    "student_codes": [
+      "HV102",
+      "HV103",
+      "HV104"
+    ]
+  }
+]

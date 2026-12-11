@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Ngân hàng Đề &amp; Khóa học - EC English Center{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Ngân hàng Đề &amp; Chương trình Đào tạo</h1>
+        <p class="page-subtitle">Quản trị khóa học, học phí, phân công giảng viên và ngân hàng câu hỏi luyện tập.</p>
+    </div>
+</div>
+
+<div class="grid-2">
+    <section class="card">
+        <h2 class="card-title">Tạo / Cập nhật Khóa học</h2>
+        <form method="POST" action="{{ url_for('admin_save_course') }}">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="c_id">Mã khóa học</label>
+                    <input id="c_id" name="course_id" type="text" class="form-control" placeholder="VD: IELTS_65" required>
+                </div>
+                <div class="form-group">
+                    <label for="c_name">Tên khóa học</label>
+                    <input id="c_name" name="course_name" type="text" class="form-control" placeholder="IELTS Intensive 6.5+" required>
+                </div>
+                <div class="form-group">
+                    <label for="c_fee">Học phí (VND)</label>
+                    <input id="c_fee" name="fee" type="number" min="0" step="100000" value="6500000" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="c_teacher">Giảng viên phụ trách</label>
+                    <select id="c_teacher" name="teacher_code" class="form-control">
+                        {% for t in teachers %}
+                        <option value="{{ t.teacher_code }}">{{ t.name }} ({{ t.teacher_code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="c_desc">Mô tả khóa học</label>
+                <input id="c_desc" name="description" type="text" class="form-control" placeholder="Mục tiêu đầu ra &amp; đối tượng">
+            </div>
+            <button type="submit" class="btn btn-primary">Lưu khóa học</button>
+        </form>
+
+        <h3 style="font-size: 1rem; margin: 20px 0 10px;">Khóa học hiện có</h3>
+        {% for c in courses %}
+        <div class="notification-item" style="border-radius: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <strong>{{ c.course_name }} ({{ c.course_id }})</strong>
+                <span class="badge badge-primary tabular">{{ "{:,.0f}".format(c.fee) }} VND</span>
+            </div>
+            <div style="font-size: 0.84rem; color: var(--text-muted); margin-top: 4px;">
+                GV: {{ c.teacher.name if c.teacher else 'Chưa gán' }} · Sĩ số: {{ c.get_students()|length }} HV
+            </div>
+        </div>
+        {% endfor %}
+    </section>
+
+    <section class="card">
+        <h2 class="card-title">Quản trị Ngân hàng Câu hỏi ({{ questions|length }} câu)</h2>
+        <form method="POST" action="{{ url_for('admin_add_question') }}" style="margin-bottom: 20px;">
+            <div class="form-group">
+                <label for="q_content">Nội dung câu hỏi</label>
+                <input id="q_content" name="content" type="text" class="form-control" placeholder="Choose the correct word..." required>
+            </div>
+            <div class="form-grid">
+                <div class="form-group"><label>Phương án A (0)</label><input name="opt_0" type="text" class="form-control" required></div>
+                <div class="form-group"><label>Phương án B (1)</label><input name="opt_1" type="text" class="form-control" required></div>
+                <div class="form-group"><label>Phương án C (2)</label><input name="opt_2" type="text" class="form-control" required></div>
+                <div class="form-group"><label>Phương án D (3)</label><input name="opt_3" type="text" class="form-control" required></div>
+            </div>
+            <div class="form-group" style="max-width: 220px;">
+                <label for="correct_idx">Đáp án đúng</label>
+                <select id="correct_idx" name="correct_idx" class="form-control">
+                    <option value="0">Phương án A (0)</option>
+                    <option value="1">Phương án B (1)</option>
+                    <option value="2">Phương án C (2)</option>
+                    <option value="3">Phương án D (3)</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Thêm câu hỏi</button>
+        </form>
+
+        {% for q in questions %}
+        <div class="quiz-card" style="padding: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                <div>
+                    <strong>Câu {{ loop.index }}: {{ q.content }}</strong>
+                    <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 4px;">
+                        Đáp án đúng: <strong>{{ q.options[q.correct_idx] if q.correct_idx < q.options|length else '' }}</strong>
+                    </div>
+                </div>
+                <form method="POST" action="{{ url_for('admin_delete_question', idx=loop.index0) }}" onsubmit="return confirm('Xóa câu hỏi này?');">
+                    <button type="submit" class="btn btn-danger btn-sm">Xóa</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </section>
+</div>
+{% endblock %}

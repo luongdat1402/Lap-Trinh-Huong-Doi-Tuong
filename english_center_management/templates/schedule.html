@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+{% block title %}Thời khóa biểu - EC English Center{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title" data-i18n-en="Schedule{% if current_role == 'ADMIN' %} &amp; Conflict Checker{% endif %}">Thời khóa biểu{% if current_role == 'ADMIN' %} &amp; Kiểm tra Xung đột{% endif %}</h1>
+        <p class="page-subtitle">
+            {% if current_role == 'TEACHER' %}Bấm vào từng ca học để xem chi tiết hoặc bấm «Thay đổi» khi cần điều chỉnh lịch dạy đột xuất.
+            {% elif current_role == 'STUDENT' %}Lịch học các khóa học bạn đã ghi danh (tự động đồng bộ khi giảng viên điều chỉnh).
+            {% else %}Xếp lịch gốc, kiểm tra trùng phòng/giảng viên và điều phối ca học toàn trung tâm.{% endif %}
+        </p>
+    </div>
+</div>
+
+{% if current_role == 'STUDENT' and not slots %}
+<section class="card">
+    <div class="popover-status-box" style="margin-bottom: 0;">
+        <div class="popover-status-title">Chưa ghi danh khóa học chính thức</div>
+        <div class="popover-status-desc" style="margin-bottom: 12px;">
+            {% if pending_enroll_request %}
+                Yêu cầu xếp lớp <strong>{{ pending_enroll_request.course_name }}</strong> của bạn đang chờ Quản trị viên duyệt.
+            {% else %}
+                Chọn khóa học bạn muốn tham gia để gửi yêu cầu xếp lớp và nhận thời khóa biểu tự động.
+            {% endif %}
+        </div>
+        {% if not pending_enroll_request %}
+        <form method="POST" action="{{ url_for('request_enrollment') }}" class="inline-form" style="flex-wrap: wrap;">
+            <select name="course_id" class="form-control" style="width: auto;">
+                {% for c in courses %}
+                <option value="{{ c.course_id }}">{{ c.course_name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Gửi yêu cầu xếp lớp</button>
+        </form>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+
+{% if current_role == 'ADMIN' %}
+<section class="card">
+    <div class="card-header-row">
+        <h2 class="card-title">Xếp lịch học mới (ConflictChecker)</h2>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="fillConflictDemo()">Điền thử ca trùng Monday 19:00</button>
+    </div>
+    <form method="POST" action="{{ url_for('add_schedule') }}" style="margin-top: 14px;">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="course_id">Khóa học</label>
+                <select id="course_id" name="course_id" class="form-control">
+                    {% for c in courses %}
+                    <option value="{{ c.course_id }}">{{ c.course_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="day_of_week">Thứ trong tuần</label>
+                <select id="day_of_week" name="day_of_week" class="form-control">
+                    <option value="Monday">Monday</option>
+                    <option value="Tuesday">Tuesday</option>
+                    <option value="Wednesday">Wednesday</option>
+                    <option value="Thursday">Thursday</option>
+                    <option value="Friday">Friday</option>
+                    <option value="Saturday">Saturday</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="start_time">Giờ bắt đầu</label>
+                <input id="start_time" name="start_time" type="text" class="form-control" value="19:00" required>
+            </div>
+            <div class="form-group">
+                <label for="end_time">Giờ kết thúc</label>
+                <input id="end_time" name="end_time" type="text" class="form-control" value="20:30" required>
+            </div>
+            <div class="form-group">
+                <label for="mode">Hình thức</label>
+                <select id="mode" name="mode" class="form-control">
+                    <option value="Offline">Offline</option>
+                    <option value="Online">Online</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="room">Phòng học / Nền tảng</label>
+                <input id="room" name="room" type="text" class="form-control" value="Room_201" required>
+            </div>
+            <div class="form-group">
+                <label for="teacher_code">Giảng viên</label>
+                <select id="teacher_code" name="teacher_code" class="form-control">
+                    {% for t in teachers %}
+                    <option value="{{ t.teacher_code }}">{{ t.name }} ({{ t.teacher_code }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Kiểm tra &amp; Lưu ca học</button>
+    </form>
+</section>
+{% endif %}
+
+<section class="card">
+    <div class="card-header-row">
+        <h2 class="card-title">Lịch học hiện hành</h2>
+        <span class="badge badge-primary tabular">{{ slots|length }} ca học</span>
+    </div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Khóa học</th>
+                    <th>Thứ</th>
+                    <th>Khung giờ</th>
+                    <th>Hình thức</th>
+                    <th>Phòng / Link</th>
+                    <th>Giảng viên</th>
+                    {% if current_role == 'ADMIN' %}
+                    <th>Điều phối</th>
+                    {% else %}
+                    <th>Trạng thái</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in slots %}
+                {% set c_name = course_names.get(s.course_id, s.course_id) %}
+                {% set t_name = teacher_names.get(s.teacher_code, s.teacher_code) %}
+                {% set payload = {
+                    "slot_id": s.slot_id,
+                    "course": c_name,
+                    "course_id": s.course_id,
+                    "day": s.day_of_week,
+                    "start": s.start_time.strftime("%H:%M"),
+                    "end": s.end_time.strftime("%H:%M"),
+                    "mode": s.mode,
+                    "room": s.room,
+                    "meeting_link": s.meeting_link,
+                    "teacher": t_name,
+                    "teacher_code": s.teacher_code,
+                    "adjusted": s.adjusted,
+                    "change_note": s.change_note
+                } %}
+                <tr class="clickable-row"
+                    tabindex="0"
+                    data-slot='{{ payload|tojson }}'
+                    onclick="openScheduleDrawer(this)"
+                    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openScheduleDrawer(this);}">
+                    <td>
+                        <strong>{{ c_name }}</strong>
+                        {% if s.adjusted %}
+                        <span class="badge badge-warning" style="margin-left: 4px;">Đã điều chỉnh</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ s.day_of_week }}</td>
+                    <td class="tabular">{{ s.start_time.strftime('%H:%M') }} - {{ s.end_time.strftime('%H:%M') }}</td>
+                    <td><span class="badge {% if s.mode == 'Online' %}badge-warning{% else %}badge-primary{% endif %}">{{ s.mode }}</span></td>
+                    <td>{{ s.room }}</td>
+                    <td>{{ t_name }}</td>
+                    {% if current_role == 'ADMIN' %}
+                    <td onclick="event.stopPropagation()">
+                        <div class="inline-form">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="openScheduleDrawer(this.closest('tr'), true)">Sửa</button>
+                            <form method="POST" action="{{ url_for('delete_schedule', slot_id=s.slot_id) }}" onsubmit="return confirm('Xóa ca học này?');">
+                                <button type="submit" class="btn btn-danger btn-sm">Xóa</button>
+                            </form>
+                        </div>
+                    </td>
+                    {% else %}
+                    <td><span class="badge badge-success" data-i18n-en="No conflict">Không xung đột</span></td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" style="color: var(--text-muted);">Chưa có ca học nào.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const CAN_EDIT_SCHEDULE = {{ 'true' if current_role in ['TEACHER', 'ADMIN'] else 'false' }};
+const IS_ADMIN_ROLE = {{ 'true' if current_role == 'ADMIN' else 'false' }};
+
+function fillConflictDemo() {
+    document.getElementById('day_of_week').value = 'Monday';
+    document.getElementById('start_time').value = '19:00';
+    document.getElementById('end_time').value = '20:30';
+    document.getElementById('room').value = 'Room_201';
+}
+
+function openScheduleDrawer(rowEl, startInEdit = false) {
+    const d = JSON.parse(rowEl.dataset.slot);
+    const editBtnHtml = CAN_EDIT_SCHEDULE
+        ? `<button type="button" class="btn btn-secondary btn-sm" onclick="toggleDrawerEditForm()">Thay đổi</button>`
+        : '';
+
+    const teacherSelectHtml = IS_ADMIN_ROLE
+        ? `<div class="form-group">
+                <label>Giảng viên</label>
+                <select name="teacher_code" class="form-control">
+                    {% for t in teachers %}
+                    <option value="{{ t.teacher_code }}">{{ t.name }} ({{ t.teacher_code }})</option>
+                    {% endfor %}
+                </select>
+           </div>`
+        : '';
+
+    const html = `
+        <div class="drawer-section">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <div class="drawer-section-title" style="margin-bottom:0;">Thông tin Ca học</div>
+                ${editBtnHtml}
+            </div>
+            <div class="drawer-kv-list">
+                <div class="drawer-kv"><span class="drawer-kv-label">Khóa học</span><span class="drawer-kv-value">${escapeHtml(d.course)}</span></div>
+                <div class="drawer-kv"><span class="drawer-kv-label">Thứ</span><span class="drawer-kv-value">${escapeHtml(d.day)}</span></div>
+                <div class="drawer-kv"><span class="drawer-kv-label">Khung giờ</span><span class="drawer-kv-value">${escapeHtml(d.start)} - ${escapeHtml(d.end)}</span></div>
+                <div class="drawer-kv"><span class="drawer-kv-label">Hình thức</span><span class="drawer-kv-value">${escapeHtml(d.mode)}</span></div>
+                <div class="drawer-kv"><span class="drawer-kv-label">Phòng / Nền tảng</span><span class="drawer-kv-value">${escapeHtml(d.room)}</span></div>
+                <div class="drawer-kv"><span class="drawer-kv-label">Giảng viên</span><span class="drawer-kv-value">${escapeHtml(d.teacher)}</span></div>
+                ${d.change_note ? `<div class="drawer-kv"><span class="drawer-kv-label">Ghi chú đổi lịch</span><span class="drawer-kv-value">${escapeHtml(d.change_note)}</span></div>` : ''}
+            </div>
+        </div>
+
+        ${CAN_EDIT_SCHEDULE ? `
+        <div id="drawerScheduleEditBox" class="drawer-section" style="display: ${startInEdit ? 'block' : 'none'};">
+            <div class="drawer-section-title">Điều chỉnh lịch học &amp; Kiểm tra xung đột</div>
+            <form method="POST" action="/schedule/update/${encodeURIComponent(d.slot_id)}">
+                <div class="form-group">
+                    <label>Thứ trong tuần</label>
+                    <select name="day_of_week" class="form-control">
+                        ${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map(day =>
+                            `<option value="${day}" ${day === d.day ? 'selected' : ''}>${day}</option>`
+                        ).join('')}
+                    </select>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Bắt đầu</label>
+                        <input name="start_time" type="text" class="form-control" value="${escapeHtml(d.start)}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Kết thúc</label>
+                        <input name="end_time" type="text" class="form-control" value="${escapeHtml(d.end)}" required>
+                    </div>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Hình thức</label>
+                        <select name="mode" class="form-control">
+                            <option value="Offline" ${d.mode === 'Offline' ? 'selected' : ''}>Offline</option>
+                            <option value="Online" ${d.mode === 'Online' ? 'selected' : ''}>Online</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Phòng / Link</label>
+                        <input name="room" type="text" class="form-control" value="${escapeHtml(d.room)}" required>
+                    </div>
+                </div>
+                ${teacherSelectHtml}
+                <div class="form-group">
+                    <label>Lý do thay đổi</label>
+                    <input name="reason" type="text" class="form-control" placeholder="VD: Bận lịch công tác, dời sang buổi tối" value="${escapeHtml(d.change_note || '')}">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Lưu thay đổi &amp; Đồng bộ học viên</button>
+            </form>
+        </div>` : ''}
+    `;
+
+    window.CenterDrawer.open({
+        title: `${d.day} · ${d.start} - ${d.end}`,
+        subtitle: `${d.mode} · ${d.room} · ${d.course}`,
+        html,
+        triggerEl: rowEl
+    });
+}
+
+function toggleDrawerEditForm() {
+    const box = document.getElementById('drawerScheduleEditBox');
+    if (box) {
+        box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Tổng quan - EC English Center{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">
+            {% if current_role == 'TEACHER' %}<span data-i18n-en="Teaching Overview">Tổng quan Giảng dạy</span>
+            {% elif current_role == 'STUDENT' %}<span data-i18n-en="Learning Overview">Tổng quan Học tập</span>
+            {% else %}<span data-i18n-en="Center Overview">Tổng quan Trung tâm</span>{% endif %}
+        </h1>
+        <p class="page-subtitle">
+            {% if current_role == 'TEACHER' %}<span data-i18n-en="Assigned classes, student attendance, and teaching schedule.">Lớp học phụ trách, chuyên cần học viên và lịch giảng dạy của {{ current_user.name }}.</span>
+            {% elif current_role == 'STUDENT' %}<span data-i18n-en="Track your learning progress, schedule, and class notifications.">Theo dõi tiến độ học tập, lịch học và thông báo lớp của bạn.</span>
+            {% else %}<span data-i18n-en="Monitor projected revenue, teacher payroll, and center operations.">Theo dõi doanh thu dự kiến, quỹ lương giảng viên và vận hành toàn trung tâm.</span>{% endif %}
+        </p>
+    </div>
+</div>
+
+{% if current_role == 'STUDENT' and personal_student %}
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label" data-i18n-en="Student ID">Mã học viên</div>
+        <div class="kpi-value">{{ personal_student.student_code }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label" data-i18n-en="Attendance">Chuyên cần tích lũy</div>
+        <div class="kpi-value">{{ personal_student.attendance_count }} <span data-i18n-en="sessions">buổi</span></div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label" data-i18n-en="Average Score">Điểm trung bình</div>
+        <div class="kpi-value">{{ "%.2f"|format(personal_student.get_average_score()) }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label" data-i18n-en="XP Seed">Hạt giống XP</div>
+        <div class="kpi-value">{{ student_xp }} XP</div>
+    </div>
+</div>
+{% elif current_role == 'TEACHER' %}
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label" data-i18n-en="Assigned Students">Học viên phụ trách</div>
+        <div class="kpi-value">{{ total_students }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label" data-i18n-en="Avg. Attendance">Chuyên cần trung bình</div>
+        <div class="kpi-value">{{ avg_attendance }} <span data-i18n-en="sessions">buổi</span></div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label" data-i18n-en="Avg. Quiz Score">Điểm Quiz trung bình</div>
+        <div class="kpi-value">{{ "%.2f"|format(avg_quiz) }} / 10</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label" data-i18n-en="Est. Monthly Payroll">Lương dự kiến tháng này</div>
+        <div class="kpi-value">{{ "{:,.0f}".format(total_payroll) }} VND</div>
+    </div>
+</div>
+{% else %}
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">Doanh thu học phí dự kiến</div>
+        <div class="kpi-value">{{ "{:,.0f}".format(expected_revenue) }} VND</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Tổng quỹ lương giảng viên</div>
+        <div class="kpi-value">{{ "{:,.0f}".format(total_payroll) }} VND</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Học viên &amp; Khóa học</div>
+        <div class="kpi-value">{{ total_students }} HV · {{ total_courses }} lớp</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Giảng viên &amp; Chờ xếp lớp</div>
+        <div class="kpi-value">{{ total_teachers }} GV · {{ pending_requests_count }} chờ</div>
+    </div>
+</div>
+{% endif %}
+
+<div class="grid-2">
+    <section class="card">
+        <div class="card-header-row">
+            <h2 class="card-title">
+                {% if current_role == 'STUDENT' %}Khóa học của bạn{% elif current_role == 'TEACHER' %}Lớp học bạn phụ trách{% else %}Khóa học đang vận hành{% endif %}
+            </h2>
+            {% if current_role == 'ADMIN' %}
+                <a href="{{ url_for('admin_curriculum') }}" class="btn btn-secondary btn-sm">Quản lý khóa học</a>
+            {% endif %}
+        </div>
+
+        {% for course in courses %}
+        <div class="notification-item" style="border-radius: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                <strong>{{ course.course_name }}</strong>
+                {% if current_role == 'ADMIN' %}
+                    <span class="badge badge-primary tabular">{{ "{:,.0f}".format(course.fee) }} VND</span>
+                {% else %}
+                    <span class="badge badge-success">{{ course.get_students()|length }} học viên</span>
+                {% endif %}
+            </div>
+            <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 6px;">
+                Giảng viên: {{ course.teacher.name if course.teacher else 'Chưa phân công' }} ·
+                Sĩ số: <strong>{{ course.get_students()|length }}</strong> học viên
+            </p>
+        </div>
+        {% else %}
+        <div class="popover-status-box">
+            <div class="popover-status-title">Chưa ghi danh khóa học chính thức</div>
+            <div class="popover-status-desc" style="margin-bottom: 10px;">
+                {% if pending_enroll_request %}
+                    Yêu cầu xếp lớp <strong>{{ pending_enroll_request.course_name }}</strong> đang chờ Quản trị viên duyệt.
+                {% else %}
+                    Bạn có thể tự luyện ngay hoặc chọn khóa học để gửi yêu cầu xếp lớp.
+                {% endif %}
+            </div>
+            {% if not pending_enroll_request and current_role == 'STUDENT' %}
+            <form method="POST" action="{{ url_for('request_enrollment') }}" class="inline-form" style="flex-wrap: wrap;">
+                <select name="course_id" class="form-control" style="width: auto;">
+                    {% for c in all_courses %}
+                    <option value="{{ c.course_id }}">{{ c.course_name }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">Gửi yêu cầu xếp lớp</button>
+            </form>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </section>
+
+    <section class="card">
+        <div class="card-header-row">
+            <h2 class="card-title">Lịch học trong tuần</h2>
+            <a href="{{ url_for('schedule') }}" class="btn btn-secondary btn-sm">Quản lý lịch</a>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Thứ</th>
+                        <th>Khung giờ</th>
+                        <th>Hình thức</th>
+                        <th>Phòng / Khóa</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for slot in schedules %}
+                    <tr>
+                        <td><strong>{{ slot.day_of_week }}</strong></td>
+                        <td class="tabular">{{ slot.start_time.strftime('%H:%M') }} - {{ slot.end_time.strftime('%H:%M') }}</td>
+                        <td>
+                            <span class="badge {% if slot.mode == 'Online' %}badge-warning{% else %}badge-primary{% endif %}">{{ slot.mode }}</span>
+                        </td>
+                        <td>{{ slot.room }} · {{ course_names.get(slot.course_id, slot.course_id) }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" style="color: var(--text-muted);">Chưa có ca học nào được xếp.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

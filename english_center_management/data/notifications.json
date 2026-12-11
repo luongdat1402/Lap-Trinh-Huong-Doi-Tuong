@@ -1,0 +1,87 @@
+[
+  {
+    "notif_id": "12f52039",
+    "time": "09/12 12:47",
+    "student": "Nguyen Van An (HV101)",
+    "student_code": "HV101",
+    "course_id": "IELTS_65",
+    "course_name": "IELTS Intensive 6.5+",
+    "msg_type": "material",
+    "sender_name": "Mr. David Miller",
+    "sender_role": "TEACHER",
+    "message": "Tài liệu mới: IELTS Reading Strategies - Skimming & Scanning (IELTS_Reading_Week1.pdf)",
+    "meta": {
+      "material_id": "MAT01",
+      "filename": "IELTS_Reading_Week1.pdf"
+    },
+    "read": true
+  },
+  {
+    "notif_id": "8c27a9ec",
+    "time": "09/12 12:47",
+    "student": "Tran Thi Binh (HV102)",
+    "student_code": "HV102",
+    "course_id": "IELTS_65",
+    "course_name": "IELTS Intensive 6.5+",
+    "msg_type": "material",
+    "sender_name": "Mr. David Miller",
+    "sender_role": "TEACHER",
+    "message": "Tài liệu mới: IELTS Reading Strategies - Skimming & Scanning (IELTS_Reading_Week1.pdf)",
+    "meta": {
+      "material_id": "MAT01",
+      "filename": "IELTS_Reading_Week1.pdf"
+    },
+    "read": false
+  },
+  {
+    "notif_id": "e9677f73",
+    "time": "09/12 12:47",
+    "student": "Le Hoang Nam (HV103)",
+    "student_code": "HV103",
+    "course_id": "IELTS_65",
+    "course_name": "IELTS Intensive 6.5+",
+    "msg_type": "material",
+    "sender_name": "Mr. David Miller",
+    "sender_role": "TEACHER",
+    "message": "Tài liệu mới: IELTS Reading Strategies - Skimming & Scanning (IELTS_Reading_Week1.pdf)",
+    "meta": {
+      "material_id": "MAT01",
+      "filename": "IELTS_Reading_Week1.pdf"
+    },
+    "read": false
+  },
+  {
+    "notif_id": "5694b294",
+    "time": "09/12 12:47",
+    "student": "Nguyễn Minh Thiên (HV104)",
+    "student_code": "HV104",
+    "course_id": "IELTS_65",
+    "course_name": "IELTS Intensive 6.5+",
+    "msg_type": "material",
+    "sender_name": "Mr. David Miller",
+    "sender_role": "TEACHER",
+    "message": "Tài liệu mới: IELTS Reading Strategies - Skimming & Scanning (IELTS_Reading_Week1.pdf)",
+    "meta": {
+      "material_id": "MAT01",
+      "filename": "IELTS_Reading_Week1.pdf"
+    },
+    "read": false
+  },
+  {
+    "notif_id": "55580f4c",
+    "time": "09/12 12:47",
+    "student": "Đào Nhựt Quang Minh (HV105)",
+    "student_code": "HV105",
+    "course_id": "IELTS_65",
+    "course_name": "IELTS Intensive 6.5+",
+    "msg_type": "material",
+    "sender_name": "Mr. David Miller",
+    "sender_role": "TEACHER",
+    "message": "Tài liệu mới: IELTS Reading Strategies - Skimming & Scanning (IELTS_Reading_Week1.pdf)",
+    "meta": {
+      "material_id": "MAT01",
+      "filename": "IELTS_Reading_Week1.pdf"
+    },
+    "read": false
+  }
+]

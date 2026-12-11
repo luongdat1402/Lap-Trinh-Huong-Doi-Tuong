@@ -1,0 +1,14 @@
+{
+  "GV_IELTS": {
+    "paid": true,
+    "period": "12/2026",
+    "logs": [],
+    "paid_at": "09/12/2026 12:45"
+  },
+  "GV_TOEIC": {
+    "paid": true,
+    "period": "12/2026",
+    "logs": [],
+    "paid_at": "09/12/2026 12:45"
+  }
+}

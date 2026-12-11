@@ -1,0 +1,429 @@
+{% extends "base.html" %}
+{% block title %}
+    {% if current_role == 'STUDENT' %}Hồ sơ Học tập - EC English Center
+    {% elif current_role == 'TEACHER' %}Lớp &amp; Học viên - EC English Center
+    {% else %}Học viên &amp; Tài khoản - EC English Center{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if current_role == 'STUDENT' and student %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Hồ sơ Học tập Cá nhân</h1>
+        <p class="page-subtitle">Thông tin cá nhân, chuyên cần, kết quả làm bài và hộp thư lớp học của bạn.</p>
+    </div>
+    <a href="{{ url_for('settings') }}" class="btn btn-secondary btn-sm">Cài đặt tài khoản</a>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">Mã học viên</div>
+        <div class="kpi-value">{{ student.student_code }}</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Chuyên cần</div>
+        <div class="kpi-value">{{ student.attendance_count }} buổi</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">ĐTB Quiz / Bài tập</div>
+        <div class="kpi-value">{{ "%.2f"|format(student.get_average_score()) }} / 10</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Hạt giống tiến độ</div>
+        <div class="kpi-value">{{ student_xp }} XP</div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <section class="card">
+        <h2 class="card-title">Thông tin định danh</h2>
+        <div class="drawer-kv-list">
+            <div class="drawer-kv"><span class="drawer-kv-label">Họ và tên</span><span class="drawer-kv-value">{{ student.name }}</span></div>
+            <div class="drawer-kv"><span class="drawer-kv-label">Mã học viên</span><span class="drawer-kv-value">{{ student.student_code }}</span></div>
+            <div class="drawer-kv"><span class="drawer-kv-label">Email</span><span class="drawer-kv-value">{{ student.email }}</span></div>
+            <div class="drawer-kv"><span class="drawer-kv-label">Số điện thoại</span><span class="drawer-kv-value">{{ student.phone }}</span></div>
+            <div class="drawer-kv">
+                <span class="drawer-kv-label">Khóa học đang theo</span>
+                <span class="drawer-kv-value">
+                    {% if enrolled_courses %}
+                        {{ enrolled_courses|map(attribute='course_name')|join(', ') }}
+                    {% else %}
+                        Chưa ghi danh khóa chính thức
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+
+        <h3 style="font-size: 1rem; margin: 20px 0 12px;">Biểu đồ điểm các bài đã làm</h3>
+        {% for sc in student.quiz_scores %}
+        <div class="score-bar-row">
+            <span>Bài {{ loop.index }}</span>
+            <div class="score-bar-track"><div class="score-bar-fill" style="width: {{ (sc / 10.0) * 100 }}%;"></div></div>
+            <strong>{{ "%.2f"|format(sc) }}</strong>
+        </div>
+        {% else %}
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Bạn chưa hoàn thành bài tập trắc nghiệm nào.</p>
+        {% endfor %}
+    </section>
+
+    <section class="card">
+        <div class="card-header-row">
+            <h2 class="card-title">Hộp thư lớp học gần đây</h2>
+            <a href="{{ url_for('notifications') }}" class="btn btn-secondary btn-sm">Xem tất cả</a>
+        </div>
+        {% for n in student.notifications[:6] %}
+        <div class="notification-item">
+            <div class="notification-meta"><span>{{ n.time }}</span></div>
+            <div>{{ n.message }}</div>
+        </div>
+        {% else %}
+        <p style="color: var(--text-muted);">Chưa có thông báo mới từ giảng viên.</p>
+        {% endfor %}
+    </section>
+</div>
+
+{% else %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">
+            {% if current_role == 'TEACHER' %}Lớp &amp; Danh sách Học viên{% else %}Học viên &amp; Cấp Tài khoản{% endif %}
+        </h1>
+        <p class="page-subtitle">
+            {% if current_role == 'TEACHER' %}Điểm danh và theo dõi tiến độ các học viên thuộc lớp bạn phụ trách. Bấm vào từng dòng để xem chi tiết.
+            {% else %}Tạo hồ sơ, gán khóa học, cấp tài khoản đăng nhập và duyệt yêu cầu xếp lớp.{% endif %}
+        </p>
+    </div>
+</div>
+
+{% if current_role == 'ADMIN' %}
+    {% if created_account %}
+    <div class="alert alert-success">
+        <div>
+            <strong>Đã cấp tài khoản học viên mới:</strong>
+            Mã HV: <strong>{{ created_account.student_code }}</strong> ·
+            Tài khoản: <code id="newAccUser">{{ created_account.username }}</code> ·
+            Mật khẩu tạm: <code id="newAccPass">{{ created_account.password }}</code>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="navigator.clipboard.writeText('Tài khoản: {{ created_account.username }} | Mật khẩu: {{ created_account.password }}'); this.textContent='Đã sao chép';">
+            Sao chép nhanh
+        </button>
+    </div>
+    {% endif %}
+
+    {% if pending_requests %}
+    <section class="card" style="border-top: 4px solid var(--warning);">
+        <div class="card-header-row">
+            <h2 class="card-title">Học viên tự đăng ký · Chờ xếp lớp</h2>
+            <span class="badge badge-warning tabular">{{ pending_requests|length }} yêu cầu</span>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Mã HV</th>
+                        <th>Họ tên</th>
+                        <th>Khóa học mong muốn</th>
+                        <th>Thời gian gửi</th>
+                        <th>Thao tác duyệt</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in pending_requests %}
+                    <tr>
+                        <td><strong>{{ req.student_code }}</strong></td>
+                        <td>{{ req.student_name }}</td>
+                        <td>{{ req.course_name }}</td>
+                        <td class="tabular">{{ req.created_at }}</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('approve_enrollment', request_id=req.request_id) }}" class="inline-form">
+                                <select name="course_id" class="form-control" style="width: auto; padding: 6px 10px;">
+                                    {% for c in courses %}
+                                    <option value="{{ c.course_id }}" {% if c.course_id == req.course_id %}selected{% endif %}>{{ c.course_name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="btn btn-primary btn-sm">Duyệt &amp; Xếp lớp</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="card">
+        <h2 class="card-title">Thêm Học viên &amp; Cấp tài khoản</h2>
+        <form method="POST" action="{{ url_for('add_student') }}">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="student_code">Mã học viên (tự sinh nếu trống)</label>
+                    <input id="student_code" name="student_code" type="text" class="form-control" placeholder="VD: HV104">
+                </div>
+                <div class="form-group">
+                    <label for="name">Họ và tên</label>
+                    <input id="name" name="name" type="text" class="form-control" placeholder="VD: Pham Minh Tuan" required>
+                </div>
+                <div class="form-group">
+                    <label for="phone">Số điện thoại</label>
+                    <input id="phone" name="phone" type="text" class="form-control" placeholder="090xxxxxxx" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input id="email" name="email" type="email" class="form-control" placeholder="tuan.pham@email.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="course_id">Khóa học ghi danh</label>
+                    <select id="course_id" name="course_id" class="form-control">
+                        <option value="">-- Chưa xếp lớp --</option>
+                        {% for c in courses %}
+                        <option value="{{ c.course_id }}">{{ c.course_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="temp_password">Mật khẩu tạm thời</label>
+                    <div class="password-field">
+                        <input id="temp_password" name="temp_password" type="password" class="form-control password-input" value="123456">
+                        <button type="button" class="password-toggle-btn" data-toggle-password data-visible="false" aria-label="Hiện mật khẩu" aria-pressed="false">
+                            <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                            <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                                <line x1="1" y1="1" x2="23" y2="23"></line>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Thêm học viên</button>
+        </form>
+    </section>
+{% endif %}
+
+<section class="card">
+    <div class="card-header-row" style="flex-wrap: wrap; gap: 10px;">
+        <h2 class="card-title" data-i18n-en="Student List">Danh sách Học viên</h2>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            {% if current_role == 'ADMIN' %}
+            <div class="segmented-control" id="studentStatusFilter">
+                <button type="button" class="seg-btn active" onclick="filterStudentsByStatus('ALL', this)" data-i18n-en="All">Tất cả</button>
+                <button type="button" class="seg-btn" onclick="filterStudentsByStatus('ACTIVE', this)" data-i18n-en="Active">Đang hoạt động</button>
+                <button type="button" class="seg-btn" onclick="filterStudentsByStatus('LOCKED', this)" data-i18n-en="Suspended">Tạm khóa</button>
+                <button type="button" class="seg-btn" onclick="filterStudentsByStatus('DROPPED', this)" data-i18n-en="Dropped">Đã nghỉ học</button>
+            </div>
+            {% endif %}
+            <span class="badge badge-primary tabular" id="studentCountBadge">{{ students|length }} <span data-i18n-en="students">học viên</span></span>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Mã HV</th>
+                    <th>Họ tên</th>
+                    <th>Liên hệ</th>
+                    <th>Chuyên cần</th>
+                    <th>ĐTB Quiz</th>
+                    {% if current_role == 'ADMIN' %}
+                    <th>Khóa học &amp; Trạng thái TK</th>
+                    <th>Quản trị tài khoản</th>
+                    {% else %}
+                    <th>Điểm danh</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for st in students %}
+                {% set _accounts = user_accounts if user_accounts is defined else {} %}
+                {% set acc = _accounts.get(st.student_code, {}) %}
+                {% set acc_status = acc.get('status', 'ACTIVE') %}
+                <tr class="clickable-row"
+                    tabindex="0"
+                    data-acc-status="{{ acc_status }}"
+                    data-student='{{ st.to_dict()|tojson }}'
+                    onclick="openStudentDrawer(this)"
+                    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStudentDrawer(this);}">
+                    <td><strong>{{ st.student_code }}</strong></td>
+                    <td>{{ st.name }}</td>
+                    <td style="color: var(--text-muted);">{{ st.phone }} · {{ st.email }}</td>
+                    <td class="tabular"><span class="badge badge-success">{{ st.attendance_count }} buổi</span></td>
+                    <td class="tabular"><strong>{{ "%.2f"|format(st.get_average_score()) }}</strong></td>
+                    {% if current_role == 'ADMIN' %}
+                    {% set st_courses_str = student_courses.get(st.student_code, [])|join(', ') or 'Chưa xếp lớp' %}
+                    <td>
+                        <div style="font-size: 0.82rem; margin-bottom: 4px;">{{ st_courses_str }}</div>
+                        {% if acc_status == 'DROPPED' %}
+                            <span class="badge badge-danger" data-i18n-en="Dropped">Đã nghỉ học</span>
+                        {% elif acc_status == 'LOCKED' %}
+                            <span class="badge badge-warning" data-i18n-en="Suspended">Tạm khóa</span>
+                        {% elif acc_status == 'MUST_CHANGE_PASSWORD' %}
+                            <span class="badge badge-warning" data-i18n-en="Must Change PW">Yêu cầu đổi MK</span>
+                        {% else %}
+                            <span class="badge badge-success" data-i18n-en="Active">Đang hoạt động</span>
+                        {% endif %}
+                    </td>
+                    <td onclick="event.stopPropagation()">
+                        <div class="inline-form" style="flex-wrap: wrap;">
+                            {% if acc_status == 'DROPPED' %}
+                            <form method="POST" action="{{ url_for('restore_student', student_code=st.student_code) }}">
+                                <button type="submit" class="btn btn-primary btn-sm" data-i18n-en="Restore">Khôi phục</button>
+                            </form>
+                            {% else %}
+                            <form method="POST" action="{{ url_for('reset_student_password', student_code=st.student_code) }}">
+                                <button type="submit" class="btn btn-secondary btn-sm" data-i18n-en="Reset PW">Đặt lại MK</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('toggle_student_lock', student_code=st.student_code) }}">
+                                <button type="submit" class="btn btn-ghost btn-sm">
+                                    {% if acc_status == 'LOCKED' %}<span data-i18n-en="Unlock">Mở khóa</span>{% else %}<span data-i18n-en="Lock">Khóa TK</span>{% endif %}
+                                </button>
+                            </form>
+                            {% endif %}
+                            <button type="button" class="btn btn-ghost btn-sm" style="color: var(--danger);"
+                                onclick="openStudentActionModal('{{ st.student_code }}', '{{ st.name|e }}', '{{ st_courses_str|e }}', '{{ st.attendance_count }}')"
+                                data-i18n-en="Drop / Delete">Nghỉ học / Xóa</button>
+                        </div>
+                    </td>
+                    {% else %}
+                    <td onclick="event.stopPropagation()">
+                        <form method="POST" action="{{ url_for('attend_student', student_code=st.student_code) }}" style="display:inline;">
+                            <button type="submit" class="btn btn-secondary btn-sm">+1 Điểm danh</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" style="color: var(--text-muted);">Chưa có dữ liệu học viên.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% if current_role == 'ADMIN' %}
+<div id="studentActionModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="studentActionTitle">
+        <div class="card-header-row" style="margin-bottom: 14px;">
+            <h2 id="studentActionTitle" data-i18n-en="Student Offboarding / Deletion">Xử lý Học viên Nghỉ học / Xóa</h2>
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal data-i18n="modal_close">Đóng</button>
+        </div>
+        <div class="popover-status-box" style="margin-bottom: 16px;">
+            <div class="popover-status-title"><span id="actStName"></span> (<span id="actStCode"></span>)</div>
+            <div class="popover-status-desc" style="margin-top: 4px;">
+                <span data-i18n-en="Class:">Lớp:</span> <strong id="actStCourse"></strong> ·
+                <span data-i18n-en="Attendance:">Chuyên cần:</span> <strong id="actStAttend"></strong> <span data-i18n-en="sessions">buổi</span>
+            </div>
+        </div>
+        <div style="display: grid; gap: 12px;">
+            <form id="dropStudentForm" method="POST" action="">
+                <button type="submit" class="btn btn-secondary btn-block" style="text-align: left; justify-content: flex-start;" data-i18n-en="Option 1 — Mark as Dropped (Recommended)">
+                    Lựa chọn 1 — Đánh dấu Đã nghỉ học (Khuyên dùng)
+                </button>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;" data-i18n-en="Revokes login, removes from current classes, and preserves attendance/score history.">
+                    Thu hồi quyền đăng nhập, gỡ khỏi lớp hiện tại và giữ nguyên dữ liệu lịch sử chuyên cần/điểm số.
+                </p>
+            </form>
+            <form id="deleteStudentForm" method="POST" action="" style="padding-top: 10px; border-top: 1px dashed var(--border-color);">
+                <button type="submit" class="btn btn-block" style="background: var(--danger); color: #FFFFFF; text-align: left; justify-content: flex-start;" data-i18n-en="Option 2 — Permanently Delete from System">
+                    Lựa chọn 2 — Xóa vĩnh viễn khỏi hệ thống
+                </button>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;" data-i18n-en="Completely removes account, student profile, and all related enrollments.">
+                    Dùng cho tài khoản tạo nhầm; xóa sạch tài khoản, hồ sơ học viên và gỡ khỏi mọi khóa học liên quan.
+                </p>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% block scripts %}
+<script>
+function filterStudentsByStatus(status, btn) {
+    document.querySelectorAll('#studentStatusFilter .seg-btn').forEach((b) => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const rows = document.querySelectorAll('tbody tr[data-acc-status]');
+    let visible = 0;
+    rows.forEach((row) => {
+        const st = row.getAttribute('data-acc-status') || 'ACTIVE';
+        const match = status === 'ALL' || st === status || (status === 'ACTIVE' && st === 'MUST_CHANGE_PASSWORD');
+        row.style.display = match ? '' : 'none';
+        if (match) visible++;
+    });
+    const badge = document.getElementById('studentCountBadge');
+    if (badge) {
+        const isEn = window.I18N && window.I18N.getLang() === 'en';
+        badge.textContent = `${visible} ${isEn ? 'students' : 'học viên'}`;
+    }
+}
+
+function openStudentActionModal(code, name, courseStr, attend) {
+    document.getElementById('actStCode').textContent = code;
+    document.getElementById('actStName').textContent = name;
+    document.getElementById('actStCourse').textContent = courseStr;
+    document.getElementById('actStAttend').textContent = attend;
+    document.getElementById('dropStudentForm').action = `/students/drop/${encodeURIComponent(code)}`;
+    document.getElementById('deleteStudentForm').action = `/students/delete/${encodeURIComponent(code)}`;
+    if (window.ECModal) window.ECModal.open('studentActionModal');
+}
+
+function openStudentDrawer(rowEl) {
+    const data = JSON.parse(rowEl.dataset.student);
+    const scores = Array.isArray(data.quiz_scores) ? data.quiz_scores : [];
+    const notifications = Array.isArray(data.notifications) ? data.notifications : [];
+
+    const scoreBarsHtml = scores.length
+        ? scores.map((score, idx) => {
+            const pct = Math.max(0, Math.min(100, (Number(score) / 10) * 100));
+            return `
+                <div class="score-bar-row">
+                    <span>Bài ${idx + 1}</span>
+                    <div class="score-bar-track"><div class="score-bar-fill" style="width:${pct}%"></div></div>
+                    <strong>${Number(score).toFixed(2)}</strong>
+                </div>`;
+        }).join('')
+        : '<p style="color: var(--text-muted); font-size: 0.9rem;">Học viên chưa làm bài kiểm tra nào.</p>';
+
+    const notifHtml = notifications.length
+        ? notifications.slice(0, 5).map((n) => `
+            <div class="notification-item">
+                <div class="notification-meta"><span>${escapeHtml(n.time || '')}</span></div>
+                <div>${escapeHtml(n.message)}</div>
+            </div>`).join('')
+        : '<p style="color: var(--text-muted); font-size: 0.9rem;">Chưa có thông báo lớp học.</p>';
+
+    const html = `
+        <div class="drawer-section">
+            <div class="drawer-section-title">Thông tin cá nhân</div>
+            <div class="drawer-kv-list">
+                <div class="drawer-kv"><span class="drawer-kv-label">Mã học viên</span><span class="drawer-kv-value">${escapeHtml(data.student_code)}</span></div>
+                <div class="drawer-kv"><span class="drawer-kv-label">Điện thoại</span><span class="drawer-kv-value">${escapeHtml(data.phone)}</span></div>
+                <div class="drawer-kv"><span class="drawer-kv-label">Email</span><span class="drawer-kv-value">${escapeHtml(data.email)}</span></div>
+                <div class="drawer-kv"><span class="drawer-kv-label">Chuyên cần</span><span class="drawer-kv-value">${Number(data.attendance_count)} buổi</span></div>
+                <div class="drawer-kv"><span class="drawer-kv-label">ĐTB Quiz</span><span class="drawer-kv-value">${Number(data.average_score).toFixed(2)} / 10</span></div>
+            </div>
+        </div>
+        <div class="drawer-section">
+            <div class="drawer-section-title">Biểu đồ điểm</div>
+            ${scoreBarsHtml}
+        </div>
+        <div class="drawer-section">
+            <div class="drawer-section-title">Thông báo đã nhận</div>
+            ${notifHtml}
+        </div>
+    `;
+
+    window.CenterDrawer.open({
+        title: data.name,
+        subtitle: `Học viên · ${data.student_code}`,
+        html,
+        triggerEl: rowEl
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,5 @@
+person_id,name,phone,email,student_code,attendance_count,quiz_scores
+S001,Nguyen Van An,0901234567,an.nguyen@email.com,HV101,4,8.50;9.00;0.00;3.33;6.67;6.67
+S002,Tran Thi Binh,0912345678,binh.tran@email.com,HV102,4,7.50
+S003,Le Hoang Nam,0923456789,nam.le@email.com,HV103,4,6.67
+S004,Nguyễn Minh Thiên,090xxxxxxxx,ngminhthien@email.com,HV104,1,

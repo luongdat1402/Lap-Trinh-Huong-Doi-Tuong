@@ -1,0 +1,22 @@
+[
+  {
+    "material_id": "MAT01",
+    "title": "IELTS Reading Strategies - Skimming & Scanning",
+    "description": "Tài liệu hướng dẫn chiến lược đọc hiểu Academic và bộ từ vựng học thuật tuần 1.",
+    "filename": "IELTS_Reading_Week1.pdf",
+    "course_id": "IELTS_65",
+    "teacher_code": "GV_IELTS",
+    "uploaded_at": "08/12/2026 19:00",
+    "sent_to_class": true
+  },
+  {
+    "material_id": "MAT02",
+    "title": "TOEIC Part 5 Grammar Essentials",
+    "description": "Tổng hợp cấu trúc câu điều kiện, thì quá khứ và trạng từ thường gặp.",
+    "filename": "TOEIC_Part5_Grammar.pdf",
+    "course_id": "TOEIC_750",
+    "teacher_code": "GV_TOEIC",
+    "uploaded_at": "08/12/2026 18:00",
+    "sent_to_class": true
+  }
+]

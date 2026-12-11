@@ -1,0 +1,27 @@
+[
+  {
+    "content": "Choose the correct form: She _____ to the cinema yesterday.",
+    "options": ["go", "goes", "went", "gone"],
+    "correct_idx": 2
+  },
+  {
+    "content": "Identify the synonym of 'Significant':",
+    "options": ["Trivial", "Important", "Minute", "Ordinary"],
+    "correct_idx": 1
+  },
+  {
+    "content": "Fill in the blank: If I _____ you, I would take that course.",
+    "options": ["am", "was", "were", "be"],
+    "correct_idx": 2
+  },
+  {
+    "content": "Which word is an adverb?",
+    "options": ["Quick", "Quickly", "Quicker", "Quickness"],
+    "correct_idx": 1
+  },
+  {
+    "content": "Choose the antonym of 'Expand':",
+    "options": ["Contract", "Enlarge", "Widen", "Grow"],
+    "correct_idx": 0
+  }
+]

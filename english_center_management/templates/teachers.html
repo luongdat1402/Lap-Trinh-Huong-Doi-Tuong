@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}Giảng viên &amp; Lương - EC English Center{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{% if current_role == 'ADMIN' %}Khóa học, Giảng viên &amp; Quỹ lương{% else %}Lương &amp; Giờ dạy{% endif %}</h1>
+        <p class="page-subtitle">Bấm vào từng dòng giảng viên để xem chi tiết công thức lương định mức 40h/tháng, phụ cấp +10% và lịch sử điều chỉnh giờ.</p>
+    </div>
+</div>
+
+{% if current_role == 'ADMIN' %}
+<section class="card">
+    <h2 class="card-title">Thêm Giảng viên Mới</h2>
+    <form method="POST" action="{{ url_for('add_teacher') }}">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="teacher_code">Mã giảng viên</label>
+                <input id="teacher_code" name="teacher_code" type="text" class="form-control" placeholder="VD: GV_SPEAKING" required>
+            </div>
+            <div class="form-group">
+                <label for="t_name">Họ và tên</label>
+                <input id="t_name" name="name" type="text" class="form-control" placeholder="Ms. Emily" required>
+            </div>
+            <div class="form-group">
+                <label for="t_phone">Số điện thoại</label>
+                <input id="t_phone" name="phone" type="text" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="t_email">Email</label>
+                <input id="t_email" name="email" type="email" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="hourly_rate">Đơn giá / giờ (VND)</label>
+                <input id="hourly_rate" name="hourly_rate" type="number" min="50000" step="10000" value="300000" class="form-control" required>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Thêm giảng viên</button>
+    </form>
+</section>
+{% endif %}
+
+<section class="card">
+    <div class="card-header-row">
+        <h2 class="card-title">Bảng chấm công &amp; Lương Giảng viên</h2>
+        <form method="GET" action="{{ url_for('teachers') }}" class="inline-form" style="flex-wrap: wrap;">
+            <select name="period" class="form-control" style="width: auto; padding: 6px 10px;">
+                <option value="12/2026" {% if period == '12/2026' %}selected{% endif %}>Kỳ 12/2026</option>
+                <option value="11/2026" {% if period == '11/2026' %}selected{% endif %}>Kỳ 11/2026</option>
+            </select>
+            <select name="status" class="form-control" style="width: auto; padding: 6px 10px;">
+                <option value="ALL" {% if status_filter == 'ALL' %}selected{% endif %}>Tất cả trạng thái</option>
+                <option value="UNPAID" {% if status_filter == 'UNPAID' %}selected{% endif %}>Chưa chi trả</option>
+                <option value="PAID" {% if status_filter == 'PAID' %}selected{% endif %}>Đã thanh toán</option>
+            </select>
+            <button type="submit" class="btn btn-secondary btn-sm">Lọc</button>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Giảng viên</th>
+                    <th>Khóa học &amp; Học phí tham chiếu</th>
+                    <th>Đơn giá / giờ</th>
+                    <th>Giờ đứng lớp</th>
+                    <th>Định mức &amp; Chi trả</th>
+                    <th>Lương thực nhận</th>
+                    <th>Chấm công / Điều chỉnh</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in teachers %}
+                {% set info = t.to_dict() %}
+                {% set pstate = payroll_state.get(t.teacher_code, {}) %}
+                {% set assigned = teacher_courses.get(t.teacher_code, []) %}
+                <tr class="clickable-row"
+                    tabindex="0"
+                    data-teacher='{{ info|tojson }}'
+                    data-logs='{{ pstate.get("logs", [])|tojson }}'
+                    onclick="openTeacherDrawer(this)"
+                    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openTeacherDrawer(this);}">
+                    <td>
+                        <strong>{{ t.name }}</strong>
+                        <div style="font-size: 0.78rem; color: var(--text-muted);">{{ t.teacher_code }} · Bấm xem công thức ↗</div>
+                    </td>
+                    <td>
+                        {% for c in assigned %}
+                            <div style="font-size: 0.84rem;">
+                                <strong>{{ c.course_name }}</strong>
+                                <span class="tabular" style="color: var(--text-muted);">({{ "{:,.0f}".format(c.fee) }} VND)</span>
+                            </div>
+                        {% else %}
+                            <span style="color: var(--text-muted); font-size: 0.84rem;">Chưa phân công lớp</span>
+                        {% endfor %}
+                    </td>
+                    <td class="tabular">{{ "{:,.0f}".format(t.hourly_rate) }} VND</td>
+                    <td class="tabular"><strong>{{ "%.1f"|format(t.teaching_hours) }}h</strong></td>
+                    <td>
+                        {% if info.overtime_hours > 0 %}
+                            <span class="badge badge-success">Vượt {{ info.overtime_hours }}h (+10%)</span>
+                        {% else %}
+                            <span class="badge badge-primary">Trong định mức</span>
+                        {% endif %}
+                        <div style="margin-top: 4px;">
+                            {% if pstate.get('paid') %}
+                                <span class="badge badge-success">Đã thanh toán</span>
+                            {% else %}
+                                <span class="badge badge-warning">Chưa chi trả</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td class="tabular"><strong style="color: var(--forest);">{{ "{:,.0f}".format(info.total_salary) }} VND</strong></td>
+                    <td onclick="event.stopPropagation()">
+                        <div style="display: grid; gap: 6px;">
+                            <form method="POST" action="{{ url_for('log_teacher_hours', teacher_code=t.teacher_code) }}" class="inline-form">
+                                <input type="number" name="hours" step="0.5" min="0.5" value="2.0" class="form-control input-compact" aria-label="Số giờ cộng thêm">
+                                <button type="submit" class="btn btn-secondary btn-sm">+ Cộng giờ</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('adjust_teacher_hours', teacher_code=t.teacher_code) }}" class="inline-form">
+                                <input type="number" name="new_hours" step="0.5" min="0" value="{{ '%.1f'|format(t.teaching_hours) }}" class="form-control input-compact" aria-label="Sửa tổng giờ">
+                                <input type="hidden" name="reason" value="Điều chỉnh thủ công">
+                                <button type="submit" class="btn btn-ghost btn-sm">Sửa giờ</button>
+                            </form>
+                            {% if current_role == 'ADMIN' %}
+                            <form method="POST" action="{{ url_for('toggle_teacher_paid', teacher_code=t.teacher_code) }}">
+                                <input type="hidden" name="period" value="{{ period }}">
+                                <button type="submit" class="btn btn-primary btn-sm">
+                                    {% if pstate.get('paid') %}Bỏ chốt chi trả{% else %}Chốt thanh toán{% endif %}
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" style="color: var(--text-muted);">Không có dữ liệu giảng viên phù hợp bộ lọc.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function formatVnd(amount) {
+    return `${Math.round(Number(amount || 0)).toLocaleString('vi-VN')} VND`;
+}
+
+function openTeacherDrawer(rowEl) {
+    const t = JSON.parse(rowEl.dataset.teacher);
+    const logs = JSON.parse(rowEl.dataset.logs || '[]');
+    const hasOvertime = Number(t.overtime_hours) > 0;
+
+    const logsHtml = logs.length
+        ? logs.slice(0, 5).map((l) => `
+            <div class="notification-item">
+                <div class="notification-meta"><span>${escapeHtml(l.time)}</span></div>
+                <div>${escapeHtml(l.detail)}</div>
+            </div>`).join('')
+        : '<p style="color: var(--text-muted); font-size: 0.88rem;">Chưa có lịch sử điều chỉnh giờ dạy.</p>';
+
+    const html = `
+        <div class="drawer-section">
+            <div class="drawer-section-title">Hồ sơ Giảng viên</div>
+            <div class="drawer-kv-list">
+                <div class="drawer-kv"><span class="drawer-kv-label">Mã giảng viên</span><span class="drawer-kv-value">${escapeHtml(t.teacher_code)}</span></div>
+                <div class="drawer-kv"><span class="drawer-kv-label">Điện thoại</span><span class="drawer-kv-value">${escapeHtml(t.phone)}</span></div>
+                <div class="drawer-kv"><span class="drawer-kv-label">Email</span><span class="drawer-kv-value">${escapeHtml(t.email)}</span></div>
+            </div>
+        </div>
+        <div class="drawer-section">
+            <div class="drawer-section-title">Chi tiết Công thức Tính lương</div>
+            <div class="drawer-kv-list">
+                <div class="drawer-kv"><span class="drawer-kv-label">Tổng giờ đứng lớp</span><span class="drawer-kv-value">${Number(t.teaching_hours).toFixed(1)} giờ</span></div>
+                <div class="drawer-kv"><span class="drawer-kv-label">Đơn giá theo giờ</span><span class="drawer-kv-value">${formatVnd(t.hourly_rate)}</span></div>
+                <div class="drawer-kv"><span class="drawer-kv-label">Lương cơ bản</span><span class="drawer-kv-value">${formatVnd(t.base_salary)}</span></div>
+                <div class="drawer-kv"><span class="drawer-kv-label">Giờ vượt định mức (&gt; 40h)</span><span class="drawer-kv-value">${Number(t.overtime_hours).toFixed(1)} giờ</span></div>
+                <div class="drawer-kv"><span class="drawer-kv-label">Phụ cấp vượt mức (+10%)</span><span class="drawer-kv-value" style="color: ${hasOvertime ? 'var(--success)' : 'var(--text-muted)'};">+${formatVnd(t.overtime_bonus)}</span></div>
+                <div class="drawer-kv" style="border-top: 1px solid var(--border-color); padding-top: 10px; margin-top: 4px;">
+                    <span class="drawer-kv-label" style="font-weight: 700; color: var(--text-main);">Tổng lương thực nhận</span>
+                    <span class="drawer-kv-value" style="color: var(--forest); font-size: 1.05rem;">${formatVnd(t.total_salary)}</span>
+                </div>
+            </div>
+        </div>
+        <div class="drawer-section">
+            <div class="drawer-section-title">Lịch sử điều chỉnh giờ dạy</div>
+            ${logsHtml}
+        </div>
+    `;
+
+    window.CenterDrawer.open({
+        title: t.name,
+        subtitle: `Giảng viên · ${t.teacher_code}`,
+        html,
+        triggerEl: rowEl
+    });
+}
+</script>
+{% endblock %}

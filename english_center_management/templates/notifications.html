@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}
+    {% if current_role == 'STUDENT' %}Thông báo lớp học - EC English Center
+    {% else %}Thông báo &amp; Nhật ký Observer - EC English Center{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">
+            {% if current_role == 'STUDENT' %}Thông báo lớp học
+            {% elif current_role == 'ADMIN' %}Thông báo toàn hệ thống
+            {% else %}Phát thông báo &amp; Nhật ký Observer{% endif %}
+        </h1>
+        {% if current_role != 'STUDENT' %}
+        <p class="page-subtitle">Quản lý danh sách học viên đăng ký (Observers) và phát thông báo theo khóa học hoặc toàn trung tâm.</p>
+        {% endif %}
+    </div>
+</div>
+
+{% if current_role in ['ADMIN', 'TEACHER'] %}
+<div class="grid-2">
+    <section class="card">
+        <h2 class="card-title">Soạn &amp; Phát thông báo mới</h2>
+        <form method="POST" action="{{ url_for('send_notification') }}">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="course_id">Phạm vi / Khóa học</label>
+                    <select id="course_id" name="course_id" class="form-control">
+                        {% for c in courses %}
+                        <option value="{{ c.course_id }}">{{ c.course_name }} ({{ c.get_students()|length }} HV)</option>
+                        {% endfor %}
+                        {% if current_role == 'ADMIN' %}
+                        <option value="ALL_STUDENTS">Toàn bộ học viên</option>
+                        <option value="ALL_TEACHERS">Toàn bộ giảng viên</option>
+                        <option value="ALL_SYSTEM">Toàn hệ thống</option>
+                        {% endif %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="msg_type">Loại thông báo</label>
+                    <select id="msg_type" name="msg_type" class="form-control" onchange="toggleContextField(this.value)">
+                        <option value="general">Thông báo chung</option>
+                        <option value="schedule">Cập nhật lịch học</option>
+                        <option value="quiz">Mở bài tập trắc nghiệm mới</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="contextFieldGroup" class="form-group" style="display: none;">
+                <label id="contextFieldLabel" for="context_info">Thông tin bổ sung</label>
+                <input id="context_info" name="context_info" type="text" class="form-control" placeholder="">
+            </div>
+
+            <div class="form-group">
+                <label for="message">Nội dung gửi</label>
+                <textarea id="message" name="message" rows="3" class="form-control" placeholder="Nhập nội dung chi tiết thông báo..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Phát thông báo</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2 class="card-title">Danh sách Observers theo Khóa học</h2>
+        <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 12px;">
+            Đăng ký (Subscribe) hoặc hủy đăng ký (Unsubscribe) học viên khỏi danh sách nhận tin của khóa học.
+        </p>
+        {% for c in courses[:2] %}
+        <div style="margin-bottom: 14px;">
+            <strong style="font-size: 0.92rem;">{{ c.course_name }}</strong>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;">
+                {% set enrolled_codes = c.get_students()|map(attribute='student_code')|list %}
+                {% for st in all_students %}
+                {% set is_sub = st.student_code in enrolled_codes %}
+                <form method="POST" action="{{ url_for('toggle_observer') }}" style="display:inline;">
+                    <input type="hidden" name="course_id" value="{{ c.course_id }}">
+                    <input type="hidden" name="student_code" value="{{ st.student_code }}">
+                    <input type="hidden" name="action" value="{{ 'unsubscribe' if is_sub else 'subscribe' }}">
+                    <button type="submit" class="btn btn-sm {% if is_sub %}btn-primary{% else %}btn-ghost{% endif %}">
+                        {{ st.student_code }} · {% if is_sub %}Đang theo dõi ✓{% else %}+ Đăng ký{% endif %}
+                    </button>
+                </form>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </section>
+</div>
+{% endif %}
+
+<section class="card">
+    <div class="card-header-row">
+        <h2 class="card-title">
+            {% if current_role == 'STUDENT' %}Hộp thư thông báo của bạn{% else %}Nhật ký phân phối Observer{% endif %}
+        </h2>
+        <div class="inline-form" style="flex-wrap: wrap;">
+            <form method="GET" action="{{ url_for('notifications') }}" class="inline-form" style="flex-wrap: wrap;">
+                <select name="course_id" class="form-control" style="width: auto; padding: 6px 10px;">
+                    <option value="ALL">Tất cả khóa học</option>
+                    {% for c in courses %}
+                    <option value="{{ c.course_id }}" {% if course_filter == c.course_id %}selected{% endif %}>{{ c.course_name }}</option>
+                    {% endfor %}
+                </select>
+                <select name="msg_type" class="form-control" style="width: auto; padding: 6px 10px;">
+                    <option value="ALL">Mọi loại tin</option>
+                    <option value="schedule" {% if type_filter == 'schedule' %}selected{% endif %}>Lịch học</option>
+                    <option value="material" {% if type_filter == 'material' %}selected{% endif %}>Tài liệu</option>
+                    <option value="quiz" {% if type_filter == 'quiz' %}selected{% endif %}>Bài tập</option>
+                    <option value="general" {% if type_filter == 'general' %}selected{% endif %}>Thông báo chung</option>
+                </select>
+                {% if current_role != 'STUDENT' %}
+                <input type="text" name="q" value="{{ q_filter }}" class="form-control" style="width: 150px; padding: 6px 10px;" placeholder="Lọc theo tên/mã...">
+                {% endif %}
+                <button type="submit" class="btn btn-secondary btn-sm">Lọc</button>
+            </form>
+            {% if current_role in ['ADMIN', 'TEACHER'] %}
+            <form method="POST" action="{{ url_for('clear_notifications') }}">
+                <button type="submit" class="btn btn-ghost btn-sm">Làm sạch nhật ký</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    {% for item in logs %}
+    {% set mtype = item.get('msg_type', 'general') %}
+    <div class="notification-item" style="{% if item.get('read') %}opacity: 0.82;{% endif %}">
+        <div class="notification-meta">
+            <div>
+                {% if current_role == 'STUDENT' %}
+                    <strong>{{ item.get('course_name', 'Khóa học') }}</strong> · {{ item.get('sender_name', 'Giảng viên') }}
+                {% else %}
+                    <strong>{{ item.student }}</strong> · Người gửi: {{ item.get('sender_name', 'Hệ thống') }} ({{ item.get('sender_role', '') }})
+                {% endif %}
+            </div>
+            <div class="inline-form">
+                {% if mtype == 'schedule' %}<span class="badge badge-warning">Thay đổi lịch học</span>
+                {% elif mtype == 'material' %}<span class="badge badge-primary">Tài liệu mới</span>
+                {% elif mtype == 'quiz' %}<span class="badge badge-success">Bài tập mới</span>
+                {% else %}<span class="badge badge-primary">Thông báo chung</span>{% endif %}
+
+                {% if item.get('read') %}
+                    <span class="badge badge-success">Đã đọc</span>
+                {% else %}
+                    <span class="badge badge-danger">Chưa đọc</span>
+                {% endif %}
+                <span class="tabular">{{ item.time }}</span>
+            </div>
+        </div>
+
+        <div style="margin-bottom: 8px;">{{ item.message }}</div>
+
+        {% set meta = item.get('meta', {}) %}
+        {% if meta.get('old_slot') and meta.get('new_slot') %}
+        <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; font-size: 0.85rem; margin-bottom: 8px;">
+            <div><span style="color: var(--danger);">Lịch cũ:</span> {{ meta.old_slot }}</div>
+            <div><span style="color: var(--success); font-weight: 600;">Lịch mới:</span> {{ meta.new_slot }}</div>
+            {% if meta.get('reason') %}
+            <div style="color: var(--text-muted); margin-top: 2px;">Lý do: {{ meta.reason }}</div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="inline-form" style="flex-wrap: wrap;">
+            {% if meta.get('filename') %}
+            <a href="{{ url_for('download_material', filename=meta.filename) }}" class="btn btn-secondary btn-sm">Tải tài liệu ({{ meta.filename }})</a>
+            {% endif %}
+            {% if meta.get('assignment_id') and current_role == 'STUDENT' %}
+            <a href="{{ url_for('quiz', assignment_id=meta.assignment_id) }}" class="btn btn-primary btn-sm">Mở làm bài tập</a>
+            {% endif %}
+            {% if not item.get('read') and item.get('notif_id') %}
+            <form method="POST" action="{{ url_for('read_notification', notif_id=item.notif_id) }}" style="display:inline;">
+                <button type="submit" class="btn btn-ghost btn-sm">Đánh dấu đã đọc</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% else %}
+    <p style="color: var(--text-muted);">Chưa có thông báo nào phù hợp bộ lọc.</p>
+    {% endfor %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleContextField(type) {
+    const grp = document.getElementById('contextFieldGroup');
+    const lbl = document.getElementById('contextFieldLabel');
+    const inp = document.getElementById('context_info');
+    if (!grp) return;
+    if (type === 'schedule') {
+        grp.style.display = 'block';
+        lbl.textContent = 'Ngày / Giờ / Phòng hoặc Link học';
+        inp.placeholder = 'VD: Thứ 4 19:00 - Phòng 201 hoặc Zoom Link';
+    } else if (type === 'quiz') {
+        grp.style.display = 'block';
+        lbl.textContent = 'Tên bài tập / Chủ đề / Hạn nộp';
+        inp.placeholder = 'VD: Grammar Checkpoint 02 · Hạn 20/12/2026';
+    } else {
+        grp.style.display = 'none';
+        inp.value = '';
+    }
+}
+</script>
+{% endblock %}

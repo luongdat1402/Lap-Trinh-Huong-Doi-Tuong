@@ -1,0 +1,304 @@
+{% extends "base.html" %}
+{% block title %}EC English Center - Học theo từng chặng, làm chủ tiếng Anh{% endblock %}
+
+{% block content %}
+<section id="hero" class="hero-banner">
+    <div>
+        <span class="hero-eyebrow" data-i18n="hero_eyebrow">EC English Center · Nền tảng Luyện thi &amp; Quản lý Lớp học</span>
+        <h1 data-i18n-en="Learn in stages, master English.">Học theo từng chặng, làm chủ tiếng Anh.</h1>
+        <p class="hero-desc" data-i18n-en="Smart learning system with personalized IELTS &amp; TOEIC pathways.">
+            Hệ thống học tập thông minh, lộ trình IELTS &amp; TOEIC cá nhân hóa. Trải nghiệm ngay bài học thử đầu tiên trước khi đăng ký tài khoản.
+        </p>
+
+        <div class="hero-stats-strip">
+            <div class="hero-stat-item">
+                <div class="hero-stat-val">120+</div>
+                <div class="hero-stat-lbl" data-i18n="hero_stat_grammar">Bài Grammar</div>
+            </div>
+            <div class="hero-stat-item">
+                <div class="hero-stat-val">350+</div>
+                <div class="hero-stat-lbl" data-i18n="hero_stat_vocab">Bài Vocabulary</div>
+            </div>
+            <div class="hero-stat-item">
+                <div class="hero-stat-val">CEFR</div>
+                <div class="hero-stat-lbl" data-i18n="hero_stat_cefr">Chuẩn A1 - C2</div>
+            </div>
+            <div class="hero-stat-item">
+                <div class="hero-stat-val">IELTS &amp; TOEIC</div>
+                <div class="hero-stat-lbl" data-i18n="hero_stat_pathways">Lộ trình thực chiến</div>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            <a href="#trial" class="btn" style="background: #FFFFFF; color: var(--forest);" data-i18n="hero_btn_trial">Học thử bài đầu tiên</a>
+            <button type="button" class="btn" style="background: rgba(255,255,255,0.16); color: #FFFFFF; border: 1px solid rgba(255,255,255,0.28);" data-open-modal="registerModal" data-i18n="hero_btn_register">
+                Đăng ký tài khoản miễn phí
+            </button>
+        </div>
+    </div>
+
+    <div class="hero-visual-card">
+        <div style="font-weight: 700; font-size: 0.95rem;" data-i18n="hero_visual_title">Hành trình chinh phục mục tiêu</div>
+        <div class="hero-stage-pill">
+            <span data-i18n="hero_stage_1">Chặng 1 · Foundation Grammar</span>
+            <span class="badge badge-success" data-i18n="hero_stage_1_badge">Mở học thử</span>
+        </div>
+        <div class="hero-stage-pill">
+            <span data-i18n="hero_stage_2">Chặng 2 · IELTS Intensive 6.5+</span>
+            <span style="font-size: 0.8rem; opacity: 0.85;" data-i18n="hero_stage_2_meta">24 tuần · Offline / Online</span>
+        </div>
+        <div class="hero-stage-pill">
+            <span data-i18n="hero_stage_3">Chặng 3 · TOEIC Target 750+</span>
+            <span style="font-size: 0.8rem; opacity: 0.85;" data-i18n="hero_stage_3_meta">Chứng chỉ đầu ra</span>
+        </div>
+    </div>
+</section>
+
+<!-- Khối Hạt giống tiến độ (2 cột) -->
+<section class="seed-showcase">
+    <div class="seed-showcase-header">
+        <h2 class="seed-showcase-title" data-i18n="seed_heading">Hạt giống</h2>
+        <p style="font-size: 0.92rem; color: var(--text-muted);" data-i18n="seed_desc">
+            Mỗi bài hoàn thành bổ sung XP cho cây. Cây lớn dần theo tiến độ của toàn bộ khoá học.
+        </p>
+    </div>
+
+    <div class="seed-showcase-grid">
+        <div class="seed-left-col">
+            <!-- Thẻ 1: Tiến độ 6 chặng của cây -->
+            <div class="seed-pastel-card">
+                <div class="seed-xp-top">
+                    <span id="seedXpStatus">Còn 1.457 XP để đạt Nảy mầm</span>
+                    <span id="seedPctBadge" class="seed-pct-badge">0%</span>
+                </div>
+                <div class="quiz-progress-track">
+                    <div id="seedProgressFill" class="quiz-progress-fill" style="width: 0%;"></div>
+                </div>
+                <div class="seed-milestones" id="seedMilestones">
+                    <div class="seed-milestone active" data-stage="1">
+                        <span class="seed-milestone-num">01</span>
+                        <span class="seed-milestone-lbl" data-i18n="seed_stage_01">Hạt giống</span>
+                    </div>
+                    <div class="seed-milestone" data-stage="2">
+                        <span class="seed-milestone-num">02</span>
+                        <span class="seed-milestone-lbl" data-i18n="seed_stage_02">Nảy mầm</span>
+                    </div>
+                    <div class="seed-milestone" data-stage="3">
+                        <span class="seed-milestone-num">03</span>
+                        <span class="seed-milestone-lbl" data-i18n="seed_stage_03">Phát triển thân</span>
+                    </div>
+                    <div class="seed-milestone" data-stage="4">
+                        <span class="seed-milestone-num">04</span>
+                        <span class="seed-milestone-lbl" data-i18n="seed_stage_04">Phân cành</span>
+                    </div>
+                    <div class="seed-milestone" data-stage="5">
+                        <span class="seed-milestone-num">05</span>
+                        <span class="seed-milestone-lbl" data-i18n="seed_stage_05">Ra lá</span>
+                    </div>
+                    <div class="seed-milestone" data-stage="6">
+                        <span class="seed-milestone-num">06</span>
+                        <span class="seed-milestone-lbl" data-i18n="seed_stage_06">Kết trái</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thẻ 2: Chuỗi ngày học liên tiếp (Streak) -->
+            <div class="seed-pastel-card seed-streak-card">
+                <div class="seed-streak-left">
+                    <div class="seed-streak-icon" aria-hidden="true">🔥</div>
+                    <div>
+                        <div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;">
+                            <span id="seedStreakNum" class="seed-streak-num tabular">0</span>
+                            <span style="font-weight: 700; font-size: 0.95rem;" data-i18n="seed_streak_unit">ngày học liên tiếp</span>
+                        </div>
+                        <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 4px;" data-i18n="seed_streak_desc">
+                            Học một bài hoặc ôn thẻ để nhóm lửa. Ngày nào cũng học, chuỗi dài thêm một ngày.
+                        </p>
+                    </div>
+                </div>
+                <div class="seed-streak-days" aria-label="Chuỗi 7 ngày trong tuần">
+                    <span class="seed-day-circle" data-day="1">T2</span>
+                    <span class="seed-day-circle" data-day="2">T3</span>
+                    <span class="seed-day-circle" data-day="3">T4</span>
+                    <span class="seed-day-circle" data-day="4">T5</span>
+                    <span class="seed-day-circle" data-day="5">T6</span>
+                    <span class="seed-day-circle" data-day="6">T7</span>
+                    <span class="seed-day-circle" data-day="0">CN</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột phải: Minh họa hạt hướng dương tối giản -->
+        <div class="seed-illustration-card" style="flex-direction: column; gap: 8px; text-align: center;">
+            <svg viewBox="0 0 260 200" width="100%" height="100%" style="max-width: 240px;" aria-hidden="true">
+                <defs>
+                    <radialGradient id="sunGlow" cx="50%" cy="16%" r="55%">
+                        <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.82"/>
+                        <stop offset="100%" stop-color="#FDE68A" stop-opacity="0"/>
+                    </radialGradient>
+                </defs>
+                <!-- Vầng sáng dịu phía trên -->
+                <circle cx="130" cy="40" r="76" fill="url(#sunGlow)"/>
+                <!-- Gợn nước xanh ngọc nhạt -->
+                <ellipse cx="130" cy="158" rx="94" ry="17" fill="#A7F3D0" fill-opacity="0.45"/>
+                <ellipse cx="130" cy="158" rx="62" ry="10" fill="none" stroke="#34D399" stroke-opacity="0.45" stroke-width="1.5"/>
+                <ellipse cx="130" cy="158" rx="34" ry="6" fill="none" stroke="#10B981" stroke-opacity="0.55" stroke-width="1.5"/>
+                <!-- Chồi lá non vươn lên ánh sáng -->
+                <path d="M130 108 C130 92, 132 82, 136 74" stroke="#1E4627" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+                <path d="M133 88 C118 82, 114 70, 126 68 C132 68, 134 78, 133 88 Z" fill="#34D399"/>
+                <path d="M135 80 C148 72, 154 62, 142 60 C136 60, 134 70, 135 80 Z" fill="#10B981"/>
+                <!-- Hạt hướng dương thon nhọn đầu có sọc vân -->
+                <path d="M130 104 C143 118, 145 144, 130 156 C115 144, 117 118, 130 104 Z" fill="#1E4627"/>
+                <path d="M130 108 C130 124, 130 140, 130 153" stroke="#E8EFE4" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                <path d="M124 114 C121 127, 122 140, 126 151" stroke="#A7F3D0" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-opacity="0.85"/>
+                <path d="M136 114 C139 127, 138 140, 134 151" stroke="#A7F3D0" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-opacity="0.85"/>
+            </svg>
+            <p style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.4; max-width: 220px;" data-i18n="seed_sunflower_caption">
+                Hạt hướng dương — biểu tượng của sự bền bỉ và luôn hướng tới tương lai.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- Lộ trình học tập 3 chặng -->
+<section id="roadmap" style="margin-bottom: 28px;">
+    <div class="page-header" style="margin-bottom: 16px;">
+        <div>
+            <h2 class="page-title" style="font-size: 1.35rem;" data-i18n="roadmap_title">Lộ trình học tập theo chặng</h2>
+            <p class="page-subtitle" data-i18n="roadmap_sub">Khách có thể học thử bài mở đầu; các chặng chuyên sâu mở khóa ngay sau khi đăng ký.</p>
+        </div>
+    </div>
+
+    <div class="stage-grid">
+        <article class="stage-card">
+            <div>
+                <span class="badge badge-success" data-i18n="stage1_badge">Chặng 1 · Mở học thử</span>
+                <h3 style="margin-top: 10px;">Foundation &amp; Core Grammar</h3>
+                <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 6px;" data-i18n="stage1_desc">
+                    Củng cố thì động từ, câu điều kiện, từ loại và phát âm nền tảng CEFR A2 - B1.
+                </p>
+            </div>
+            <a href="#trial" class="btn btn-primary btn-sm" data-i18n="stage1_btn">Mở bài học thử (+25 XP)</a>
+        </article>
+
+        <article class="stage-card">
+            <div>
+                <span class="badge badge-primary" data-i18n="stage2_badge">Chặng 2 · Khóa học chính thức</span>
+                <h3 style="margin-top: 10px;">IELTS Intensive 6.5+</h3>
+                <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 6px;" data-i18n="stage2_desc">
+                    Chiến lược 4 kỹ năng chuyên sâu cùng Mr. David Miller, theo dõi chuyên cần và bài tập chấm điểm trực tiếp.
+                </p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" data-open-modal="registerModal" data-i18n="stage_unlock_btn">Đăng ký để mở khóa</button>
+        </article>
+
+        <article class="stage-card">
+            <div>
+                <span class="badge badge-primary" data-i18n="stage3_badge">Chặng 3 · Khóa học chính thức</span>
+                <h3 style="margin-top: 10px;">TOEIC Target 750+</h3>
+                <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 6px;" data-i18n="stage3_desc">
+                    Luyện đề Listening &amp; Reading Part 5-7 cường độ cao cùng Ms. Sarah Nguyen.
+                </p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" data-open-modal="registerModal" data-i18n="stage_unlock_btn">Đăng ký để mở khóa</button>
+        </article>
+    </div>
+</section>
+
+<!-- Học thử bài đầu tiên + Kho tài liệu mẫu -->
+<div id="trial" class="grid-2">
+    <section class="card">
+        <div class="card-header-row">
+            <h2 class="card-title" data-i18n="trial_title">Học thử Bài đầu tiên (Grammar Checkpoint)</h2>
+            <span class="badge badge-success">+25 XP</span>
+        </div>
+        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;" data-i18n="trial_desc">
+            Hoàn thành nhanh câu hỏi mẫu bên dưới để cộng XP vào Hạt giống tiến độ của bạn.
+        </p>
+
+        <form id="guestTrialForm" onsubmit="return submitGuestTrial(event);">
+            {% for q in questions %}
+            {% set q_idx = loop.index0 %}
+            <div class="quiz-card" style="padding: 14px;">
+                <p style="font-weight: 600; font-size: 0.92rem;"><span data-i18n-en="Question">Câu</span> {{ loop.index }}: {{ q.content }}</p>
+                {% for opt in q.options %}
+                <label class="quiz-option" style="padding: 8px 12px;">
+                    <input type="radio" name="trial_q_{{ q_idx }}" value="{{ loop.index0 }}" data-correct="{{ q.correct_idx }}" required>
+                    <span>{{ opt }}</span>
+                </label>
+                {% endfor %}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary" data-i18n="trial_submit">Kiểm tra đáp án &amp; Nhận XP</button>
+        </form>
+        <div id="guestTrialResult" style="margin-top: 14px; display: none;"></div>
+    </section>
+
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+        <section id="courses" class="card" style="margin-bottom: 0;">
+            <h2 class="card-title" data-i18n="featured_title">Kho Tài liệu &amp; Khóa học nổi bật</h2>
+            {% for mat in materials %}
+            <div class="notification-item">
+                <div class="notification-meta">
+                    <span><strong>{{ mat.filename }}</strong></span>
+                    <span class="badge badge-primary" data-i18n="featured_badge">Mẫu tham khảo</span>
+                </div>
+                <div style="font-weight: 600;">{{ mat.title }}</div>
+                <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 4px;">{{ mat.description }}</p>
+            </div>
+            {% endfor %}
+        </section>
+
+        <section id="about" class="card" style="margin-bottom: 0;">
+            <h2 class="card-title" data-i18n="about_title">Đồng bộ tức thời với Giảng viên</h2>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 12px;" data-i18n="about_desc">
+                Khi trở thành học viên chính thức, mọi thông báo đổi lịch dạy, tài liệu buổi học Online và bài tập mới từ giảng viên sẽ tự động đồng bộ vào hộp thư và thời khóa biểu của bạn.
+            </p>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-primary btn-sm" data-open-modal="registerModal" data-i18n="about_btn_reg">Tạo tài khoản ngay</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-open-modal="loginModal" data-i18n="about_btn_login">Đã có tài khoản? Đăng nhập</button>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function submitGuestTrial(e) {
+    e.preventDefault();
+    const form = e.target;
+    const radios = form.querySelectorAll('input[type="radio"]:checked');
+    let correct = 0;
+    radios.forEach((r) => {
+        if (r.value === r.getAttribute('data-correct')) correct++;
+    });
+    const xpGained = 15 + correct * 10;
+    const totalXp = window.ECGuestTrial.addXP(xpGained);
+
+    const isEn = window.EC_CURRENT_LANG === 'en';
+    const box = document.getElementById('guestTrialResult');
+    box.style.display = 'block';
+    box.innerHTML = isEn ? `
+        <div class="alert alert-success" style="margin-bottom: 0;">
+            <div>
+                <strong>Trial lesson completed!</strong> You answered ${correct}/${radios.length} correctly (+${xpGained} XP · Total: ${totalXp} XP).
+                <div style="margin-top: 8px;">
+                    <button type="button" class="btn btn-primary btn-sm" data-open-modal="registerModal">Sign up to save this progress</button>
+                </div>
+            </div>
+        </div>
+    ` : `
+        <div class="alert alert-success" style="margin-bottom: 0;">
+            <div>
+                <strong>Hoàn thành bài học thử!</strong> Bạn trả lời đúng ${correct}/${radios.length} câu (+${xpGained} XP · Tổng: ${totalXp} XP).
+                <div style="margin-top: 8px;">
+                    <button type="button" class="btn btn-primary btn-sm" data-open-modal="registerModal">Đăng ký để lưu tiến độ này</button>
+                </div>
+            </div>
+        </div>
+    `;
+    return false;
+}
+</script>
+{% endblock %}

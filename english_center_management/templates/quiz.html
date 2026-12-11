@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% block title %}Bài tập &amp; Luyện tập - EC English Center{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Bài tập của bạn</h1>
+        <p class="page-subtitle">Hoàn thành bài tập được giảng viên giao hoặc tự luyện trắc nghiệm nâng cao kỹ năng.</p>
+    </div>
+    {% if tab == 'practice' %}
+    <a href="{{ url_for('quiz', tab='practice') }}" class="btn btn-secondary btn-sm">Tạo đề ngẫu nhiên mới</a>
+    {% endif %}
+</div>
+
+<div class="tab-bar">
+    <a href="{{ url_for('quiz', tab='assigned') }}" class="tab-pill {% if tab != 'practice' %}active{% endif %}">Bài tập giảng viên giao</a>
+    <a href="{{ url_for('quiz', tab='practice') }}" class="tab-pill {% if tab == 'practice' %}active{% endif %}">Tự luyện ngẫu nhiên</a>
+</div>
+
+{% if quiz_result %}
+<section class="card" style="border-top: 4px solid var(--forest);">
+    <div class="card-header-row">
+        <h2 class="card-title">Kết quả làm bài</h2>
+        <span class="badge badge-success tabular">{{ quiz_result.correct_count }}/{{ quiz_result.total }} câu đúng</span>
+    </div>
+    <p style="margin-bottom: 16px;">
+        Điểm số ghi nhận: <strong style="font-size: 1.3rem; color: var(--forest);">{{ "%.2f"|format(quiz_result.score) }} / 10</strong>
+    </p>
+    {% for r in quiz_result.review %}
+    <div class="quiz-card">
+        <div style="display: flex; justify-content: space-between; gap: 10px; align-items: center;">
+            <strong>Câu {{ loop.index }}: {{ r.content }}</strong>
+            {% if r.is_correct %}
+                <span class="badge badge-success">Chính xác</span>
+            {% else %}
+                <span class="badge badge-danger">Chưa đúng</span>
+            {% endif %}
+        </div>
+        <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 8px;">
+            Đáp án đúng: <strong>{{ r.options[r.correct_idx] }}</strong>
+            {% if r.user_idx >= 0 and r.user_idx < r.options|length %}
+                · Bạn chọn: <strong>{{ r.options[r.user_idx] }}</strong>
+            {% else %}
+                · Chưa chọn đáp án
+            {% endif %}
+        </p>
+    </div>
+    {% endfor %}
+</section>
+{% endif %}
+
+{% if questions %}
+<form id="flashStudyForm" method="POST" action="{{ url_for('submit_quiz') }}" onsubmit="return confirmQuizSubmit();">
+    {% if active_assignment %}
+    <input type="hidden" name="assignment_id" value="{{ active_assignment.assignment_id }}">
+    {% endif %}
+
+    <div class="quiz-workspace">
+        <div>
+            <div class="card" style="padding: 18px 22px;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.86rem; font-weight: 600; margin-bottom: 8px;">
+                    <span>{% if active_assignment %}{{ active_assignment.title }}{% else %}Đề tự luyện ngẫu nhiên{% endif %}</span>
+                    <span id="quizProgressText" class="tabular">0/{{ questions|length }} câu đã chọn</span>
+                </div>
+                <div class="quiz-progress-track" style="margin-bottom: 0;">
+                    <div id="quizProgressFill" class="quiz-progress-fill"></div>
+                </div>
+            </div>
+
+            {% for q in questions %}
+            {% set q_idx = loop.index0 %}
+            <article id="qCard_{{ q_idx }}" class="quiz-card" data-q-idx="{{ q_idx }}">
+                <div class="card-header-row" style="margin-bottom: 10px;">
+                    <strong>Câu {{ loop.index }}: {{ q.content }}</strong>
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="toggleFlag({{ q_idx }}, this)">Gắn cờ Review</button>
+                </div>
+                {% for opt in q.options %}
+                <label class="quiz-option">
+                    <input type="radio" name="q_{{ q_idx }}" value="{{ loop.index0 }}" onchange="updateQuizNav({{ q_idx }})">
+                    <span><strong>{{ ['A','B','C','D'][loop.index0] }}.</strong> {{ opt }}</span>
+                </label>
+                {% endfor %}
+            </article>
+            {% endfor %}
+        </div>
+
+        <aside class="card quiz-navigator">
+            <h3 style="font-size: 1rem;">Bảng điều hướng</h3>
+            <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 4px;">
+                Phím tắt: 1-4 hoặc A-D để chọn câu đầu chưa làm.
+            </p>
+            <div class="quiz-nav-grid">
+                {% for q in questions %}
+                <button type="button" id="navCell_{{ loop.index0 }}" class="quiz-nav-cell" onclick="document.getElementById('qCard_{{ loop.index0 }}').scrollIntoView({behavior:'smooth', block:'center'})">
+                    {{ loop.index }}
+                </button>
+                {% endfor %}
+            </div>
+            <div style="display: grid; gap: 8px;">
+                <button type="submit" class="btn btn-primary btn-block">Nộp bài</button>
+                <a href="{{ url_for('quiz', tab='assigned') }}" class="btn btn-secondary btn-block btn-sm">Quay lại danh sách</a>
+            </div>
+        </aside>
+    </div>
+</form>
+
+{% else %}
+<section class="card">
+    <h2 class="card-title">Danh sách Bài tập Giảng viên giao</h2>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Tên bài tập</th>
+                    <th>Khóa học</th>
+                    <th>Hạn nộp</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for asm in assigned_list %}
+                {% set sub = asm.get('submissions', {}).get(student_code) %}
+                <tr>
+                    <td><strong>{{ asm.title }}</strong></td>
+                    <td>{{ course_names.get(asm.course_id, asm.course_id) }}</td>
+                    <td class="tabular">{{ asm.due_date }}</td>
+                    <td>
+                        {% if asm.status == 'LOCKED' %}
+                            <span class="badge badge-danger">Đã khóa (Hết hạn nộp)</span>
+                        {% elif sub %}
+                            <span class="badge badge-success">Đã nộp · {{ "%.2f"|format(sub.score) }}/10</span>
+                        {% else %}
+                            <span class="badge badge-warning">Chưa làm</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if asm.status == 'LOCKED' %}
+                            <button type="button" class="btn btn-ghost btn-sm" disabled>Đã khóa</button>
+                        {% else %}
+                            <a href="{{ url_for('quiz', tab='assigned', assignment_id=asm.assignment_id) }}" class="btn btn-primary btn-sm">
+                                {% if sub %}Làm lại{% else %}Làm bài ngay{% endif %}
+                            </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" style="color: var(--text-muted);">Bạn chưa có bài tập lớp nào. Hãy chuyển sang tab «Tự luyện ngẫu nhiên» để ôn tập ngay.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const TOTAL_Q = {{ questions|length if questions else 0 }};
+
+function updateQuizNav(idx) {
+    const cell = document.getElementById(`navCell_${idx}`);
+    if (cell) cell.classList.add('answered');
+    refreshProgress();
+}
+
+function toggleFlag(idx, btn) {
+    const cell = document.getElementById(`navCell_${idx}`);
+    if (!cell) return;
+    const isFlagged = cell.classList.toggle('flagged');
+    btn.textContent = isFlagged ? 'Đã gắn cờ ★' : 'Gắn cờ Review';
+}
+
+function refreshProgress() {
+    if (!TOTAL_Q) return;
+    let done = 0;
+    for (let i = 0; i < TOTAL_Q; i++) {
+        if (document.querySelector(`input[name="q_${i}"]:checked`)) done++;
+    }
+    const text = document.getElementById('quizProgressText');
+    const fill = document.getElementById('quizProgressFill');
+    if (text) text.textContent = `${done}/${TOTAL_Q} câu đã chọn`;
+    if (fill) fill.style.width = `${(done / TOTAL_Q) * 100}%`;
+}
+
+function confirmQuizSubmit() {
+    if (!TOTAL_Q) return true;
+    let done = 0;
+    for (let i = 0; i < TOTAL_Q; i++) {
+        if (document.querySelector(`input[name="q_${i}"]:checked`)) done++;
+    }
+    if (done < TOTAL_Q) {
+        return confirm(`Bạn còn ${TOTAL_Q - done} câu chưa chọn đáp án. Bạn vẫn muốn nộp bài?`);
+    }
+    return true;
+}
+
+// Keyboard shortcuts 1-4 / A-D for quick answering
+document.addEventListener('keydown', (e) => {
+    if (!TOTAL_Q || e.target.tagName === 'INPUT' && e.target.type !== 'radio') return;
+    const map = { '1': 0, '2': 1, '3': 2, '4': 3, 'a': 0, 'b': 1, 'c': 2, 'd': 3 };
+    const optIdx = map[e.key.toLowerCase()];
+    if (optIdx === undefined) return;
+    for (let i = 0; i < TOTAL_Q; i++) {
+        if (!document.querySelector(`input[name="q_${i}"]:checked`)) {
+            const target = document.querySelector(`input[name="q_${i}"][value="${optIdx}"]`);
+            if (target) {
+                target.checked = true;
+                updateQuizNav(i);
+            }
+            break;
+        }
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="vi" data-font-size="md" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}EC English Center{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script>
+        (function(){
+            try {
+                var p = JSON.parse(localStorage.getItem('ec_display_prefs_v1') || '{}');
+                if (p.fontSize) document.documentElement.setAttribute('data-font-size', p.fontSize);
+                var th = p.theme === 'system'
+                    ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+                    : (p.theme || 'light');
+                document.documentElement.setAttribute('data-theme', th);
+            } catch (e) {}
+        })();
+    </script>
+</head>
+<body>
+    <!-- Màn hình chờ toàn trang -->
+    <div id="ecLoadingOverlay" class="ec-loading-overlay" aria-hidden="false" role="status" aria-label="Đang tải trang">
+        <div class="ec-loading-logo">EC</div>
+        <div class="ec-loading-brand">EC English Center<span class="ec-loading-dot">.</span></div>
+        <div class="ec-loading-track" aria-hidden="true">
+            <div class="ec-loading-bar"></div>
+        </div>
+    </div>
+
+    <header class="top-navbar">
+        <div class="top-navbar-inner">
+            <a href="{{ url_for('dashboard') }}" class="brand-group">
+                <span class="brand-mark">EC</span>
+                <div>
+                    <div class="brand-title">EC English Center</div>
+                    <div class="brand-sub">
+                        {% if current_role == 'STUDENT' %}<span data-i18n="brand_sub_student">Cổng Học viên</span>
+                        {% elif current_role == 'TEACHER' %}<span data-i18n="brand_sub_teacher">Cổng Giảng viên</span>
+                        {% elif current_role == 'ADMIN' %}<span data-i18n="brand_sub_admin">Cổng Quản trị viên</span>
+                        {% else %}<span data-i18n="brand_sub_guest">Học tiếng Anh theo lộ trình</span>{% endif %}
+                    </div>
+                </div>
+            </a>
+
+            <nav aria-label="Điều hướng chính">
+                <ul class="top-nav-links">
+                    {% if current_role == 'GUEST' %}
+                        <li><a href="{{ url_for('dashboard') }}#hero" class="top-nav-link active" data-i18n-en="Home">Trang chủ</a></li>
+                        <li><a href="{{ url_for('dashboard') }}#roadmap" class="top-nav-link" data-i18n-en="Roadmap">Lộ trình học</a></li>
+                        <li><a href="{{ url_for('dashboard') }}#courses" class="top-nav-link" data-i18n-en="Courses">Khóa học</a></li>
+                        <li><a href="{{ url_for('dashboard') }}#trial" class="top-nav-link" data-i18n-en="Free Trial">Học thử</a></li>
+                        <li><a href="{{ url_for('dashboard') }}#about" class="top-nav-link" data-i18n-en="About Us">Về chúng tôi</a></li>
+                    {% elif current_role == 'STUDENT' %}
+                        <li><a href="{{ url_for('dashboard') }}" class="top-nav-link {% if active_page == 'dashboard' %}active{% endif %}" data-i18n-en="Overview">Tổng quan</a></li>
+                        <li><a href="{{ url_for('students') }}" class="top-nav-link {% if active_page == 'students' %}active{% endif %}" data-i18n-en="Profile & Courses">Lộ trình &amp; Khóa học</a></li>
+                        <li><a href="{{ url_for('quiz') }}" class="top-nav-link {% if active_page == 'quiz' %}active{% endif %}" data-i18n-en="Assignments">Bài tập &amp; Luyện tập</a></li>
+                        <li><a href="{{ url_for('schedule') }}" class="top-nav-link {% if active_page == 'schedule' %}active{% endif %}" data-i18n-en="Schedule">Thời khóa biểu</a></li>
+                        <li>
+                            <a href="{{ url_for('notifications') }}" class="top-nav-link {% if active_page == 'notifications' %}active{% endif %}">
+                                <span data-i18n-en="Notifications">Thông báo</span>
+                                {% if unread_notifications_count > 0 %}
+                                    <span class="nav-badge-count tabular">{{ unread_notifications_count }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                    {% elif current_role == 'TEACHER' %}
+                        <li><a href="{{ url_for('dashboard') }}" class="top-nav-link {% if active_page == 'dashboard' %}active{% endif %}" data-i18n-en="Overview">Tổng quan</a></li>
+                        <li><a href="{{ url_for('students') }}" class="top-nav-link {% if active_page == 'students' %}active{% endif %}" data-i18n-en="Classes & Students">Lớp &amp; Học viên</a></li>
+                        <li><a href="{{ url_for('materials') }}" class="top-nav-link {% if active_page == 'materials' %}active{% endif %}" data-i18n-en="Materials & Tasks">Tài liệu &amp; Bài tập</a></li>
+                        <li><a href="{{ url_for('schedule') }}" class="top-nav-link {% if active_page == 'schedule' %}active{% endif %}" data-i18n-en="Schedule">Thời khóa biểu</a></li>
+                        <li><a href="{{ url_for('teachers') }}" class="top-nav-link {% if active_page == 'teachers' %}active{% endif %}" data-i18n-en="Payroll & Hours">Lương &amp; Giờ dạy</a></li>
+                    {% elif current_role == 'ADMIN' %}
+                        <li><a href="{{ url_for('dashboard') }}" class="top-nav-link {% if active_page == 'dashboard' %}active{% endif %}" data-i18n-en="Overview">Tổng quan</a></li>
+                        <li><a href="{{ url_for('students') }}" class="top-nav-link {% if active_page == 'students' %}active{% endif %}" data-i18n-en="Students & Accounts">Học viên &amp; Tài khoản</a></li>
+                        <li><a href="{{ url_for('teachers') }}" class="top-nav-link {% if active_page == 'teachers' %}active{% endif %}" data-i18n-en="Courses & Teachers">Khóa học &amp; Giảng viên</a></li>
+                        <li><a href="{{ url_for('schedule') }}" class="top-nav-link {% if active_page == 'schedule' %}active{% endif %}" data-i18n-en="Schedule">Thời khóa biểu</a></li>
+                        <li><a href="{{ url_for('notifications') }}" class="top-nav-link {% if active_page == 'notifications' %}active{% endif %}" data-i18n-en="System Alerts">Thông báo hệ thống</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+
+            <div class="top-nav-actions">
+                {% if current_role == 'GUEST' %}
+                    <button type="button" class="btn btn-primary btn-sm" data-popover-target="guestAuthPopover" aria-expanded="false" data-i18n-en="Sign in ⌄">
+                        Đăng nhập ⌄
+                    </button>
+
+                    <div id="guestAuthPopover" class="popover-panel" role="dialog" aria-label="Menu tài khoản khách">
+                        <div class="popover-status-box">
+                            <div class="popover-status-title" data-i18n="popover_guest_title">Tiến độ chưa được lưu</div>
+                            <div class="popover-status-desc" data-i18n="popover_guest_desc">Tài khoản khách chỉ học được bài đầu tiên.</div>
+                        </div>
+                        <div class="popover-register-hint">
+                            <strong data-i18n="popover_no_account">Chưa có tài khoản?</strong> <span data-i18n="popover_register_hint">Đăng ký nhanh để lưu XP vào Hạt giống tiến độ và kết nối giảng viên.</span>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                            <button type="button" class="btn btn-primary btn-sm" data-open-modal="loginModal" data-i18n="btn_login">Đăng nhập</button>
+                            <button type="button" class="btn btn-secondary btn-sm" data-open-modal="registerModal" data-i18n="btn_register">Đăng ký</button>
+                        </div>
+
+                        <div class="popover-divider"></div>
+                        <div class="display-section-label" data-i18n="display_label">HIỂN THỊ</div>
+                        <div class="segmented-row">
+                            <span data-i18n="font_size_label">Cỡ chữ</span>
+                            <div class="segmented-control" data-pref-group="fontSize">
+                                <button type="button" class="seg-btn" data-pref-val="sm" data-i18n="size_sm">Nhỏ</button>
+                                <button type="button" class="seg-btn active" data-pref-val="md" data-i18n="size_md">Vừa</button>
+                                <button type="button" class="seg-btn" data-pref-val="lg" data-i18n="size_lg">Lớn</button>
+                            </div>
+                        </div>
+                        <div class="segmented-row">
+                            <span data-i18n="theme_label">Giao diện</span>
+                            <div class="segmented-control" data-pref-group="theme">
+                                <button type="button" class="seg-btn active" data-pref-val="light" data-i18n="theme_light">Sáng</button>
+                                <button type="button" class="seg-btn" data-pref-val="dark" data-i18n="theme_dark">Tối</button>
+                                <button type="button" class="seg-btn" data-pref-val="system" data-i18n="theme_system">Theo máy</button>
+                            </div>
+                        </div>
+                        <div class="segmented-row" style="margin-bottom: 0;">
+                            <span data-i18n="lang_label">Ngôn ngữ</span>
+                            <div class="segmented-control" data-pref-group="lang">
+                                <button type="button" class="seg-btn active" data-pref-val="vi">Tiếng Việt</button>
+                                <button type="button" class="seg-btn" data-pref-val="en">English</button>
+                            </div>
+                        </div>
+                    </div>
+                {% else %}
+                    {% if current_role == 'TEACHER' %}
+                        <a href="{{ url_for('notifications') }}" class="btn btn-secondary btn-sm" data-i18n="btn_broadcast">Phát thông báo</a>
+                    {% elif current_role == 'ADMIN' %}
+                        <form action="{{ url_for('students') }}" method="GET" style="display:inline;">
+                            <input type="search" name="q" class="nav-search-input" placeholder="Tìm nhanh học viên..." data-i18n-placeholder="search_student_ph" aria-label="Tìm nhanh học viên">
+                        </form>
+                    {% endif %}
+
+                    <button type="button" class="user-chip-btn" data-popover-target="userMenuPopover" aria-expanded="false">
+                        <span class="user-avatar-circle">{{ current_user.avatar_text or current_user.name[:2]|upper }}</span>
+                        <span>{{ current_user.name }}</span>
+                        <span style="color: var(--text-muted);">⌄</span>
+                    </button>
+
+                    <div id="userMenuPopover" class="popover-panel" role="dialog" aria-label="Tài khoản và hiển thị">
+                        <div class="popover-status-box">
+                            <div class="popover-status-title">{{ current_user.name }}</div>
+                            <div class="popover-status-desc"><span data-i18n-en="Role:">Vai trò:</span> {{ current_role }}</div>
+                        </div>
+                        <div class="popover-menu-links">
+                            {% if current_role == 'STUDENT' %}
+                                <a href="{{ url_for('students') }}" class="popover-menu-link" data-i18n="menu_student_profile">Hồ sơ học tập</a>
+                                <a href="{{ url_for('settings') }}" class="popover-menu-link" data-i18n="menu_account_settings">Cài đặt tài khoản</a>
+                            {% elif current_role == 'ADMIN' %}
+                                <a href="{{ url_for('admin_curriculum') }}" class="popover-menu-link" data-i18n="menu_admin_curriculum">Ngân hàng Đề &amp; Khóa học</a>
+                                <a href="{{ url_for('teachers') }}" class="popover-menu-link" data-i18n="menu_admin_teachers">Quỹ lương &amp; Giảng viên</a>
+                            {% elif current_role == 'TEACHER' %}
+                                <a href="{{ url_for('notifications') }}" class="popover-menu-link" data-i18n="menu_teacher_observer">Nhật ký Observer</a>
+                                <a href="{{ url_for('materials') }}" class="popover-menu-link" data-i18n="menu_teacher_materials">Kho Tài liệu &amp; Bài tập</a>
+                            {% endif %}
+                        </div>
+
+                        <div class="popover-divider"></div>
+                        <div class="display-section-label" data-i18n="display_label">HIỂN THỊ</div>
+                        <div class="segmented-row">
+                            <span data-i18n="font_size_label">Cỡ chữ</span>
+                            <div class="segmented-control" data-pref-group="fontSize">
+                                <button type="button" class="seg-btn" data-pref-val="sm" data-i18n="size_sm">Nhỏ</button>
+                                <button type="button" class="seg-btn active" data-pref-val="md" data-i18n="size_md">Vừa</button>
+                                <button type="button" class="seg-btn" data-pref-val="lg" data-i18n="size_lg">Lớn</button>
+                            </div>
+                        </div>
+                        <div class="segmented-row">
+                            <span data-i18n="theme_label">Giao diện</span>
+                            <div class="segmented-control" data-pref-group="theme">
+                                <button type="button" class="seg-btn active" data-pref-val="light" data-i18n="theme_light">Sáng</button>
+                                <button type="button" class="seg-btn" data-pref-val="dark" data-i18n="theme_dark">Tối</button>
+                                <button type="button" class="seg-btn" data-pref-val="system" data-i18n="theme_system">Theo máy</button>
+                            </div>
+                        </div>
+                        <div class="segmented-row">
+                            <span>Ngôn ngữ</span>
+                            <div class="segmented-control" data-pref-group="lang">
+                                <button type="button" class="seg-btn active" data-pref-val="vi">Tiếng Việt</button>
+                                <button type="button" class="seg-btn" data-pref-val="en">English</button>
+                            </div>
+                        </div>
+
+                        <div class="popover-divider"></div>
+                        <a href="{{ url_for('logout') }}" class="btn btn-danger btn-sm btn-block">Đăng xuất</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <main class="page-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, msg in messages %}
+                    <div class="alert alert-{{ category }}" role="alert">
+                        <span>{{ msg }}</span>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Ngăn trượt chi tiết (Detail Slide-Over Drawer) -->
+    <div id="detailDrawerOverlay" class="drawer-overlay" aria-hidden="true">
+        <section id="detailDrawerPanel" class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+            <div class="drawer-header">
+                <div>
+                    <h2 id="drawerTitle" style="font-size: 1.2rem;">Chi tiết</h2>
+                    <p id="drawerSubtitle" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 2px;"></p>
+                </div>
+                <button id="drawerCloseBtn" type="button" class="btn btn-ghost btn-sm" aria-label="Đóng chi tiết">Đóng</button>
+            </div>
+            <div id="drawerBody"></div>
+        </section>
+    </div>
+
+    <!-- Modal Đăng nhập -->
+    <div id="loginModal" class="modal-overlay" aria-hidden="true" data-auto-open="{{ 'true' if login_modal_error else 'false' }}">
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+            <div class="card-header-row" style="margin-bottom: 18px;">
+                <h2 id="loginModalTitle" data-i18n="login_modal_title">Đăng nhập EC English Center</h2>
+                <button type="button" class="btn btn-ghost btn-sm" data-close-modal data-i18n="modal_close">Đóng</button>
+            </div>
+            {% if login_modal_error %}
+            <div class="alert alert-danger login-modal-alert" role="alert">
+                <span>{{ login_modal_error }}</span>
+            </div>
+            {% endif %}
+            <form method="POST" action="{{ url_for('login') }}">
+                <input type="hidden" name="from_modal" value="1">
+                <div class="form-group">
+                    <label for="modal_username" data-i18n="login_username_label">Tên đăng nhập / Email / Mã HV</label>
+                    <input id="modal_username" name="username" type="text" class="form-control" value="{{ login_modal_username or '' }}" placeholder="admin / david.ielts / hv101" required>
+                </div>
+                <div class="form-group">
+                    <label for="modal_password" data-i18n="password_label">Mật khẩu</label>
+                    <div class="password-field">
+                        <input id="modal_password" name="password" type="password" class="form-control password-input" placeholder="Mật khẩu mẫu: 123" data-i18n-placeholder="password_placeholder_demo" required>
+                        <button type="button" class="password-toggle-btn" data-toggle-password data-visible="false" aria-label="Hiện mật khẩu" aria-pressed="false">
+                            <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                            <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                                <line x1="1" y1="1" x2="23" y2="23"></line>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" data-i18n="btn_login">Đăng nhập</button>
+            </form>
+            <div style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border-color); text-align: center; font-size: 0.85rem; color: var(--text-muted);">
+                <span data-i18n="login_no_account">Chưa có tài khoản?</span>
+                <button type="button" class="btn btn-ghost btn-sm" data-close-modal data-open-modal="registerModal" data-i18n="login_register_new">Đăng ký học viên mới</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Đăng ký học viên mới -->
+    <div id="registerModal" class="modal-overlay" aria-hidden="true">
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="registerModalTitle">
+            <div class="card-header-row" style="margin-bottom: 16px;">
+                <h2 id="registerModalTitle" data-i18n="reg_modal_title">Đăng ký Tài khoản Học viên</h2>
+                <button type="button" class="btn btn-ghost btn-sm" data-close-modal data-i18n="modal_close">Đóng</button>
+            </div>
+            <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 14px;" data-i18n="reg_modal_desc">
+                Hệ thống tự động tạo mã học viên, bảo toàn XP học thử của bạn và mở khóa ngay khu vực Tự luyện.
+            </p>
+            <form method="POST" action="{{ url_for('register') }}">
+                <input type="hidden" name="trial_xp" value="0">
+                <div class="form-group">
+                    <label for="reg_name" data-i18n="reg_name_label">Họ và tên</label>
+                    <input id="reg_name" name="name" type="text" class="form-control" placeholder="VD: Nguyễn Minh Anh" data-i18n-placeholder="reg_name_ph" required>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="reg_email" data-i18n="reg_email_label">Email</label>
+                        <input id="reg_email" name="email" type="email" class="form-control" placeholder="anh@email.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="reg_phone" data-i18n="reg_phone_label">Số điện thoại</label>
+                        <input id="reg_phone" name="phone" type="text" class="form-control" placeholder="090xxxxxxx" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="reg_password" data-i18n="password_label">Mật khẩu</label>
+                    <div class="password-field">
+                        <input id="reg_password" name="password" type="password" class="form-control password-input" minlength="3" required>
+                        <button type="button" class="password-toggle-btn" data-toggle-password data-visible="false" aria-label="Hiện mật khẩu" aria-pressed="false">
+                            <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                            <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                                <line x1="1" y1="1" x2="23" y2="23"></line>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="reg_course" data-i18n="reg_course_label">Khóa học muốn đăng ký xếp lớp (tùy chọn)</label>
+                    <select id="reg_course" name="desired_course_id" class="form-control">
+                        <option value="" data-i18n="reg_course_none">-- Chỉ tự luyện trước, chưa chọn lớp --</option>
+                        {% for c in all_courses %}
+                        <option value="{{ c.course_id }}">{{ c.course_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" data-i18n="reg_submit">Hoàn tất đăng ký &amp; Vào học ngay</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Thanh chuyển nhanh 4 vai trò Demo ở góc dưới -->
+    <div class="demo-switcher-dock" aria-label="Chuyển nhanh vai trò demo">
+        <span style="color: var(--text-muted); font-weight: 600; padding-left: 4px;" data-i18n="demo_label">Demo:</span>
+        <form method="POST" action="{{ url_for('login_demo', role='GUEST') }}">
+            <button type="submit" class="demo-pill-btn {% if current_role == 'GUEST' %}active{% endif %}" data-i18n="demo_guest">Khách</button>
+        </form>
+        <form method="POST" action="{{ url_for('login_demo', role='STUDENT') }}">
+            <button type="submit" class="demo-pill-btn {% if current_role == 'STUDENT' %}active{% endif %}" data-i18n="demo_student">Học viên</button>
+        </form>
+        <form method="POST" action="{{ url_for('login_demo', role='TEACHER') }}">
+            <button type="submit" class="demo-pill-btn {% if current_role == 'TEACHER' %}active{% endif %}" data-i18n="demo_teacher">Giảng viên</button>
+        </form>
+        <form method="POST" action="{{ url_for('login_demo', role='ADMIN') }}">
+            <button type="submit" class="demo-pill-btn {% if current_role == 'ADMIN' %}active{% endif %}" data-i18n="demo_admin">Admin</button>
+        </form>
+    </div>
+
+    <!-- Cụm 2 nút nổi cố định góc phải dưới -->
+    <div class="ec-floating-actions">
+        <button type="button" class="ec-float-pill ec-float-pill-products" data-open-modal="productsModal">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <path d="M16 10a4 4 0 0 1-8 0"></path>
+            </svg>
+            <span data-i18n="floating_products">Sản phẩm</span>
+        </button>
+        <button type="button" class="ec-float-pill ec-float-pill-support" data-open-modal="supportModal">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span data-i18n="floating_support">Hỗ trợ</span>
+        </button>
+    </div>
+
+    <!-- Modal Sản phẩm & Khóa học -->
+    <div id="productsModal" class="modal-overlay" aria-hidden="true">
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="productsModalTitle">
+            <div class="card-header-row" style="margin-bottom: 16px;">
+                <h2 id="productsModalTitle" data-i18n="products_modal_title">Sản phẩm &amp; Khóa học EC English Center</h2>
+                <button type="button" class="btn btn-ghost btn-sm" data-close-modal data-i18n="modal_close">Đóng</button>
+            </div>
+            <div style="display: grid; gap: 10px; margin-bottom: 16px;">
+                {% for c in all_courses %}
+                <div class="notification-item" style="margin-bottom: 0;">
+                    <div style="font-weight: 700;">{{ c.course_name }}</div>
+                    <div style="font-size: 0.84rem; color: var(--text-muted); margin-top: 2px;">
+                        {{ c.course_id }} · {{ "{:,.0f}".format(c.fee) }} VND
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <button type="button" class="btn btn-primary btn-block" data-close-modal data-open-modal="registerModal" data-i18n="hero_btn_register">Đăng ký tài khoản miễn phí</button>
+        </div>
+    </div>
+
+    <!-- Modal Hỗ trợ nhanh -->
+    <div id="supportModal" class="modal-overlay" aria-hidden="true">
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="supportModalTitle">
+            <div class="card-header-row" style="margin-bottom: 12px;">
+                <h2 id="supportModalTitle" data-i18n="support_modal_title">Hỗ trợ nhanh EC English Center</h2>
+                <button type="button" class="btn btn-ghost btn-sm" data-close-modal data-i18n="modal_close">Đóng</button>
+            </div>
+            <div id="supportChatMessages" style="display: flex; flex-direction: column; gap: 10px; max-height: 260px; overflow-y: auto; padding: 12px; background: var(--bg-body); border: 1px solid var(--border-color); border-radius: 12px; margin-bottom: 12px; font-size: 0.88rem;">
+                <div style="align-self: flex-start; max-width: 85%; background: var(--pastel-light-soft); color: var(--text-main); padding: 10px 12px; border-radius: 12px 12px 12px 4px; border: 1px solid var(--border-color);">
+                    <strong>EC Support:</strong> Xin chào! Bạn cần hỗ trợ về đăng ký khóa học, học thử miễn phí, hay lịch học &amp; học phí? Hãy nhắn tin bên dưới, chúng tôi sẽ chuyển ngay tới Quản trị viên.
+                </div>
+            </div>
+            <form id="supportChatForm" style="display: flex; gap: 8px;">
+                <input id="supportChatInput" type="text" class="form-control" placeholder="Nhập câu hỏi hoặc yêu cầu hỗ trợ..." required>
+                <button type="submit" class="btn btn-primary btn-sm" style="white-space: nowrap;">Gửi</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Footer 3 cột -->
+    <footer class="ec-site-footer">
+        <div class="ec-footer-3col">
+            <div>
+                <h2 class="ec-footer-title" data-i18n="footer.title">Vươn mình cùng hướng dương, vững vàng tiếng Anh mỗi chặng.</h2>
+                <p class="ec-footer-desc" style="color: #B6C9B9;" data-i18n="footer.subtitle">
+                    Hệ thống học theo lộ trình thông minh IELTS &amp; TOEIC.
+                </p>
+                <div class="ec-footer-actions">
+                    <a href="{{ url_for('dashboard') }}#trial" class="btn btn-sm" style="background: #F4E3B2; color: #112D22; border-radius: 999px; font-weight: 700;" data-i18n="footer.btn_trial">Học thử ngay ▶</a>
+                    <button type="button" class="btn btn-sm ec-footer-btn-outline" style="border-radius: 999px;" data-open-modal="registerModal" data-i18n="footer.btn_register">Đăng ký lộ trình</button>
+                </div>
+            </div>
+
+            <div class="ec-footer-art">
+                <img src="{{ url_for('static', filename='images/footer-sunflower.png') }}" alt="EC English Center Sunflower Illustration" class="ec-footer-img">
+            </div>
+
+            <div class="ec-footer-brand-col">
+                <div class="ec-footer-brand-row">
+                    <span class="ec-footer-logo-circle">EC</span>
+                    <div style="text-align: left;">
+                        <div style="font-weight: 800; font-size: 0.92rem; letter-spacing: 0.04em;">EC ENGLISH CENTER</div>
+                        <div style="font-size: 0.7rem; color: #B6C9B9; letter-spacing: 0.06em;">LEARNING PATHWAY SYSTEM</div>
+                    </div>
+                </div>
+                <div class="ec-footer-socials" aria-label="Mạng xã hội">
+                    <a href="#facebook" class="ec-social-icon" aria-label="Facebook" onclick="return false;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/></svg>
+                    </a>
+                    <a href="#tiktok" class="ec-social-icon" aria-label="TikTok" onclick="return false;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 5.82s.51.5 0 0A4.278 4.278 0 0 1 15.54 3h-3.09v12.4a2.592 2.592 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48z"/></svg>
+                    </a>
+                    <a href="#youtube" class="ec-social-icon" aria-label="YouTube" onclick="return false;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                    </a>
+                </div>
+                <div class="ec-footer-links" style="justify-content: flex-end;">
+                    <button type="button" class="ec-footer-link-btn" data-open-modal="termsModal" data-i18n="footer.terms">Điều khoản sử dụng</button>
+                    <button type="button" class="ec-footer-link-btn" data-open-modal="termsModal" data-i18n="footer.privacy">Chính sách bảo vệ dữ liệu cá nhân</button>
+                </div>
+                <span style="font-size: 0.8rem; color: rgba(247, 248, 240, 0.72);" data-i18n="footer.copyright">© 2026 EC English Center</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal Điều khoản sử dụng + Minh họa 2 bên lề -->
+    <div id="termsModal" class="modal-overlay" aria-hidden="true">
+        <!-- Minh họa lề trái: Nhân vật áo vàng tươi vui + thẻ chữ Aa + lá xanh -->
+        <div class="terms-side-art terms-side-art-left" aria-hidden="true">
+            <svg viewBox="0 0 200 260" width="100%" height="auto">
+                <circle cx="100" cy="130" r="82" fill="#FEF3C7" fill-opacity="0.32"/>
+                <!-- Thẻ chữ Aa -->
+                <rect x="26" y="42" width="54" height="44" rx="10" fill="#FFFFFF" stroke="#1E4627" stroke-width="2"/>
+                <text x="53" y="71" text-anchor="middle" font-size="22" font-weight="800" fill="#1E4627">Aa</text>
+                <!-- Nhân vật áo vàng -->
+                <circle cx="115" cy="96" r="24" fill="#FDE68A" stroke="#1E4627" stroke-width="2"/>
+                <path d="M106 94 Q115 104 124 94" stroke="#1E4627" stroke-width="2" fill="none" stroke-linecap="round"/>
+                <path d="M82 178 C82 138, 148 138, 148 178 Z" fill="#FBBF24" stroke="#1E4627" stroke-width="2"/>
+                <!-- Lá xanh -->
+                <path d="M48 188 C36 164, 58 148, 70 172 C62 184, 54 188, 48 188 Z" fill="#34D399"/>
+                <path d="M148 202 C164 184, 178 198, 162 214 C154 212, 150 208, 148 202 Z" fill="#10B981"/>
+            </svg>
+        </div>
+
+        <div class="modal-dialog terms-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="termsModalTitle">
+            <div class="card-header-row" style="margin-bottom: 6px;">
+                <h2 id="termsModalTitle" data-i18n="terms_title">EC English Center — Điều khoản sử dụng</h2>
+                <button type="button" class="btn btn-ghost btn-sm" data-close-modal data-i18n="modal_close">Đóng</button>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 14px;" data-terms-meta>
+                Cập nhật lần cuối: 09/12/2026 · Phiên bản web: v1.0
+            </p>
+            <div class="terms-modal-body">
+                <section class="terms-section">
+                    <h3 data-i18n="terms_s1_title">1. Phạm vi áp dụng</h3>
+                    <p data-i18n="terms_s1_body">Điều khoản này áp dụng khi bạn truy cập và sử dụng website EC English Center ở chế độ Khách (Guest) hoặc các tài khoản Học viên (Student), Giảng viên (Teacher) và Quản trị viên (Admin). Các chi tiết khóa học, lộ trình, lịch học và tính năng hiển thị trên web có thể được cập nhật theo từng giai đoạn vận hành của trung tâm.</p>
+                </section>
+                <section class="terms-section">
+                    <h3 data-i18n="terms_s2_title">2. Học thử, tài khoản và phân quyền</h3>
+                    <ul>
+                        <li data-i18n="terms_s2_li1">Khách: Có thể xem giới thiệu lộ trình, học thử bài mở đầu và gửi yêu cầu tư vấn/đăng ký theo hướng dẫn trên hệ thống.</li>
+                        <li data-i18n="terms_s2_li2">Tài khoản người dùng: Mỗi người sử dụng tài khoản thuộc quyền quản lý của mình và chịu trách nhiệm bảo mật thông tin đăng nhập. Người chưa đủ tuổi thành niên cần có sự đồng ý/hỗ trợ của phụ huynh hoặc người giám hộ khi đăng ký học.</li>
+                        <li data-i18n="terms_s2_li3">Quản lý &amp; xử lý tài khoản: Admin có thể cấp tài khoản, duyệt xếp lớp, tạm khóa tài khoản hoặc chuyển trạng thái nghỉ học / xóa hồ sơ theo quy định và tình trạng dữ liệu học tập của người dùng. Tài khoản có hành vi phá hoại hệ thống, quấy rối, gửi nội dung vi phạm hoặc khai thác trái phép có thể bị hạn chế quyền truy cập.</li>
+                    </ul>
+                </section>
+                <section class="terms-section">
+                    <h3 data-i18n="terms_s3_title">3. Học liệu, bài tập và tiến độ học tập</h3>
+                    <p data-i18n="terms_s3_body">Toàn bộ bài học, câu hỏi luyện tập, tài liệu và cấu trúc lộ trình trên hệ thống thuộc quyền quản lý của EC English Center hoặc đơn vị cấp phép tương ứng. Bạn được sử dụng cho mục đích học tập và giảng dạy trong hệ thống; không sao chép, phát tán hoặc khai thác thương mại trái phép khi chưa được chấp thuận. Kết quả luyện tập, điểm đánh giá và tiến độ trên hệ thống nhằm hỗ trợ theo dõi học tập và trao đổi với giảng viên/trung tâm.</p>
+                </section>
+                <section class="terms-section">
+                    <h3 data-i18n="terms_s4_title">4. Lịch học, thông báo và hỗ trợ</h3>
+                    <p data-i18n="terms_s4_body">Lịch học, phòng/link học và thông báo lớp học được cập nhật trên hệ thống theo phân công của giảng viên và ban quản trị; khi có thay đổi đột xuất, hệ thống sẽ gửi thông báo tới các bên liên quan. Tin nhắn hoặc yêu cầu gửi qua kênh Hỗ trợ được chuyển đến bộ phận quản trị/hỗ trợ để tiếp nhận và phản hồi.</p>
+                </section>
+                <section class="terms-section">
+                    <h3 data-i18n="terms_s5_title">5. Giới hạn trách nhiệm và dữ liệu cá nhân</h3>
+                    <p data-i18n="terms_s5_body">EC English Center nỗ lực duy trì hệ thống ổn định, đồng bộ dữ liệu và chính xác, tuy nhiên không cam kết dịch vụ không bao giờ gián đoạn do bảo trì, lỗi mạng hoặc sự cố kỹ thuật ngoài tầm kiểm soát. Việc thu thập và xử lý dữ liệu cá nhân thực hiện theo Chính sách bảo vệ dữ liệu cá nhân của hệ thống.</p>
+                </section>
+                <section class="terms-section">
+                    <h3 data-i18n="terms_s6_title">6. Liên hệ</h3>
+                    <p>
+                        <span data-i18n="terms_s6_prefix">Mọi thắc mắc, yêu cầu hỗ trợ hoặc đề nghị cập nhật/xóa tài khoản vui lòng liên hệ qua kênh Hỗ trợ trên website hoặc thông tin liên hệ chính thức của EC English Center</span>
+                        <span data-terms-contact>(Email: [...] · Điện thoại: [...] · Địa chỉ: [...])</span>.
+                    </p>
+                </section>
+            </div>
+        </div>
+
+        <!-- Minh họa lề phải: Hoa hướng dương nở rực + ánh nắng ấm -->
+        <div class="terms-side-art terms-side-art-right" aria-hidden="true">
+            <svg viewBox="0 0 200 260" width="100%" height="auto">
+                <circle cx="100" cy="90" r="76" fill="#FDE68A" fill-opacity="0.38"/>
+                <!-- Thân & lá -->
+                <path d="M100 112 L100 220" stroke="#1E4627" stroke-width="4" stroke-linecap="round"/>
+                <path d="M100 172 C76 162, 70 144, 88 144 C96 144, 100 156, 100 172 Z" fill="#34D399"/>
+                <path d="M100 158 C124 148, 130 130, 112 130 C104 130, 100 142, 100 158 Z" fill="#10B981"/>
+                <!-- Cánh hoa hướng dương -->
+                <g transform="translate(100,90)">
+                    <ellipse cx="0" cy="-34" rx="10" ry="20" fill="#FBBF24"/>
+                    <ellipse cx="0" cy="34" rx="10" ry="20" fill="#FBBF24"/>
+                    <ellipse cx="-34" cy="0" rx="20" ry="10" fill="#FBBF24"/>
+                    <ellipse cx="34" cy="0" rx="20" ry="10" fill="#FBBF24"/>
+                    <ellipse cx="-24" cy="-24" rx="10" ry="18" transform="rotate(-45 -24 -24)" fill="#F59E0B"/>
+                    <ellipse cx="24" cy="-24" rx="10" ry="18" transform="rotate(45 24 -24)" fill="#F59E0B"/>
+                    <ellipse cx="-24" cy="24" rx="10" ry="18" transform="rotate(45 -24 24)" fill="#F59E0B"/>
+                    <ellipse cx="24" cy="24" rx="10" ry="18" transform="rotate(-45 24 24)" fill="#F59E0B"/>
+                    <circle cx="0" cy="0" r="20" fill="#1E4627"/>
+                    <circle cx="0" cy="0" r="14" fill="#78350F"/>
+                </g>
+            </svg>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/app_ui.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/drawer.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

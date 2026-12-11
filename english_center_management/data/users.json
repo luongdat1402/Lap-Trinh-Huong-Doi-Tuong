@@ -1,0 +1,47 @@
+[
+  {
+    "username": "admin",
+    "password": "123",
+    "role": "ADMIN",
+    "person_id": "AD01",
+    "name": "Trần Minh Quản",
+    "phone": "0901000999",
+    "email": "admin@englishcenter.edu.vn",
+    "admin_code": "ADM01",
+    "department": "Giám đốc Điều hành Trung tâm"
+  },
+  {
+    "username": "david.ielts",
+    "password": "123",
+    "role": "TEACHER",
+    "person_id": "T01",
+    "name": "Mr. David Miller",
+    "phone": "0909001122",
+    "email": "david@center.edu.vn",
+    "teacher_code": "GV_IELTS",
+    "hourly_rate": 350000.0,
+    "teaching_hours": 78.0
+  },
+  {
+    "username": "sarah.toeic",
+    "password": "123",
+    "role": "TEACHER",
+    "person_id": "T02",
+    "name": "Ms. Sarah Nguyen",
+    "phone": "0909003344",
+    "email": "sarah@center.edu.vn",
+    "teacher_code": "GV_TOEIC",
+    "hourly_rate": 280000.0,
+    "teaching_hours": 32.0
+  },
+  {
+    "username": "hv101",
+    "password": "Nguyenvanan123",
+    "role": "STUDENT",
+    "person_id": "S001",
+    "name": "Nguyen Van An",
+    "phone": "0901234567",
+    "email": "an.nguyen@email.com",
+    "student_code": "HV101"
+  }
+]

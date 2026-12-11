@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Tài liệu &amp; Bài tập - EC English Center{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Tài liệu &amp; Bài tập Lớp học</h1>
+        <p class="page-subtitle">Tải tài liệu lên kho, phát cho lớp học Online/Offline và theo dõi tiến độ nộp bài tập.</p>
+    </div>
+</div>
+
+<div class="tab-bar">
+    <a href="{{ url_for('materials', tab='materials') }}" class="tab-pill {% if tab != 'assignments' %}active{% endif %}">Tài liệu</a>
+    <a href="{{ url_for('materials', tab='assignments') }}" class="tab-pill {% if tab == 'assignments' %}active{% endif %}">Bài tập &amp; Tiến độ</a>
+</div>
+
+{% if tab != 'assignments' %}
+<section class="card">
+    <h2 class="card-title">Tải tài liệu từ máy lên Kho lưu trữ</h2>
+    <form method="POST" action="{{ url_for('upload_material') }}" enctype="multipart/form-data">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="mat_title">Tiêu đề tài liệu</label>
+                <input id="mat_title" name="title" type="text" class="form-control" placeholder="VD: IELTS Writing Task 2 Sample" required>
+            </div>
+            <div class="form-group">
+                <label for="mat_course">Khóa học</label>
+                <select id="mat_course" name="course_id" class="form-control">
+                    {% for c in courses %}
+                    <option value="{{ c.course_id }}">{{ c.course_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="mat_file">Chọn file từ máy tính</label>
+                <input id="mat_file" name="file" type="file" class="form-control">
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="mat_desc">Mô tả ngắn</label>
+            <input id="mat_desc" name="description" type="text" class="form-control" placeholder="Hướng dẫn chuẩn bị trước buổi học Online">
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer;">
+                <input type="checkbox" name="send_now" value="1" checked>
+                <span>Phát ngay thông báo tài liệu tới toàn bộ học viên lớp</span>
+            </label>
+            <button type="submit" class="btn btn-primary">Lưu vào kho tài liệu</button>
+        </div>
+    </form>
+</section>
+
+<section class="card">
+    <h2 class="card-title">Kho Tài liệu đã tải lên</h2>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Tiêu đề &amp; Tệp</th>
+                    <th>Khóa học</th>
+                    <th>Ngày tải</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in materials %}
+                <tr>
+                    <td>
+                        <strong>{{ m.title }}</strong>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">{{ m.filename }}</div>
+                    </td>
+                    <td>{{ course_names.get(m.course_id, m.course_id) }}</td>
+                    <td class="tabular">{{ m.uploaded_at }}</td>
+                    <td>
+                        {% if m.sent_to_class %}<span class="badge badge-success">Đã phát lớp</span>
+                        {% else %}<span class="badge badge-primary">Trong kho</span>{% endif %}
+                    </td>
+                    <td>
+                        <div class="inline-form">
+                            <form method="POST" action="{{ url_for('send_material', material_id=m.material_id) }}">
+                                <button type="submit" class="btn btn-secondary btn-sm">Gửi tới lớp</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('delete_material', material_id=m.material_id) }}" onsubmit="return confirm('Xóa tài liệu này khỏi kho?');">
+                                <button type="submit" class="btn btn-danger btn-sm">Xóa</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" style="color: var(--text-muted);">Chưa có tài liệu nào trong kho.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% else %}
+<section class="card">
+    <h2 class="card-title">Giao Bài tập Mới</h2>
+    <form method="POST" action="{{ url_for('create_assignment') }}">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="asm_title">Tên bài tập</label>
+                <input id="asm_title" name="title" type="text" class="form-control" placeholder="VD: Unit 3 Vocabulary Quiz" required>
+            </div>
+            <div class="form-group">
+                <label for="asm_course">Khóa học</label>
+                <select id="asm_course" name="course_id" class="form-control">
+                    {% for c in courses %}
+                    <option value="{{ c.course_id }}">{{ c.course_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="asm_due">Hạn nộp</label>
+                <input id="asm_due" name="due_date" type="text" class="form-control" value="25/12/2026" required>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Giao bài tập &amp; Thông báo lớp</button>
+    </form>
+</section>
+
+{% for asm in assignments %}
+<section class="card">
+    <div class="card-header-row">
+        <div>
+            <h2 class="card-title" style="margin-bottom: 4px;">{{ asm.title }}</h2>
+            <span style="font-size: 0.85rem; color: var(--text-muted);">
+                {{ course_names.get(asm.course_id, asm.course_id) }} · Hạn nộp: {{ asm.due_date }}
+            </span>
+        </div>
+        <div class="inline-form">
+            {% if asm.status == 'LOCKED' %}
+                <span class="badge badge-danger">Đã khóa</span>
+            {% else %}
+                <span class="badge badge-success">Đang mở</span>
+            {% endif %}
+            <form method="POST" action="{{ url_for('toggle_assignment_lock', assignment_id=asm.assignment_id) }}" onsubmit="return confirm('Xác nhận thay đổi trạng thái khóa bài tập này?');">
+                <button type="submit" class="btn btn-secondary btn-sm">
+                    {% if asm.status == 'LOCKED' %}Mở lại bài tập{% else %}Khóa bài tập{% endif %}
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="table-responsive" style="margin-top: 14px;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Mã HV</th>
+                    <th>Học viên</th>
+                    <th>Trạng thái làm bài</th>
+                    <th>Thời gian nộp</th>
+                    <th>Điểm số</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for st in students %}
+                {% set sub = asm.get('submissions', {}).get(st.student_code) %}
+                <tr>
+                    <td><strong>{{ st.student_code }}</strong></td>
+                    <td>{{ st.name }}</td>
+                    <td>
+                        {% if sub %}<span class="badge badge-success">Đã nộp</span>
+                        {% else %}<span class="badge badge-warning">Chưa nộp</span>{% endif %}
+                    </td>
+                    <td class="tabular">{{ sub.submitted_at if sub else '—' }}</td>
+                    <td class="tabular"><strong>{{ "%.2f"|format(sub.score) if sub else 'Chưa có' }}</strong></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% else %}
+<div class="card" style="color: var(--text-muted);">Chưa có bài tập nào được giao.</div>
+{% endfor %}
+{% endif %}
+{% endblock %}
